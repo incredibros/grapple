@@ -59,9 +59,10 @@ public class PlayerMovement : PlayerSystem
 
 	void FixedUpdate()
 	{
+		// Recorded even while frozen in a pull, so breakable walls and bounce blocks know the impact speed
+		lastVelocity = rb.velocity;
 		if (state.isDead || state.isFrozen || MainMenu.GameIsPaused) return;
 
-		lastVelocity = rb.velocity;
 		Timers();
 		UpdateModifiers();
 		if (pendingRelease && timer.grappleReleaseDelay <= 0)
@@ -282,6 +283,10 @@ public class PlayerMovement : PlayerSystem
 
 	void OnCollisionEnter2D(Collision2D collision)
 	{
+		if (state.isDead) return;
+		if (HandleBreakableWall(collision)) return;
+		if (HandleBounceBlock(collision)) return;
+
 		if (modifiers.Count == 0) return;
 
 		// Only a head-on hit cancels momentum. Landing while moving sideways keeps it
@@ -290,6 +295,50 @@ public class PlayerMovement : PlayerSystem
 		Vector2 normal = collision.GetContact(0).normal;
 		if (Vector2.Dot(normal, velocity.normalized) < -player.data.momentumCancelDot)
 			CancelModifiersOnCollision();
+	}
+	#endregion
+
+	#region Bounce Blocks and Breakable Walls
+	bool HandleBreakableWall(Collision2D collision)
+	{
+		BreakableWall wall = collision.collider.GetComponentInParent<BreakableWall>();
+		if (wall == null || wall.IsBroken) return false;
+
+		Vector2 normal = collision.GetContact(0).normal;           // points from the wall to the player
+		float impactSpeed = Vector2.Dot(lastVelocity, -normal);    // speed going into the wall
+		if (impactSpeed < wall.requiredSpeed) return false;
+
+		wall.Break();
+		rb.velocity = lastVelocity * wall.speedKept;                // keep going through the hole
+		return true;
+	}
+
+	bool HandleBounceBlock(Collision2D collision)
+	{
+		BounceBlock block = collision.collider.GetComponentInParent<BounceBlock>();
+		if (block == null) return false;
+
+		Vector2 normal = collision.GetContact(0).normal;
+		float impactSpeed = Vector2.Dot(lastVelocity, -normal);
+		if (impactSpeed < block.minImpactSpeed) return false;
+
+		if (state.isGrappled)
+			ReleaseGrapple(true);
+		if (state.isFrozen || state.isReeling)
+			OnPullButtonUp();
+
+		Vector2 along = (lastVelocity - Vector2.Dot(lastVelocity, normal) * normal) * block.keepAlongFace;
+		rb.velocity = normal * block.force + along;
+
+		state.isJumping = false;
+		state.isWallJumping = false;
+		timer.accelTime = 0f;
+		if (block.refillGrapple && grapples == 0)
+			grapples = 1;
+		if (Mathf.Abs(normal.x) > 0.1f)
+			AddModifier(new MovementModifier("Bounce", 1f, player.data.pullMomentumDuration, player.data.pullMomentumDecay));
+		HitStop.Freeze(block.freeze);
+		return true;
 	}
 	#endregion
 
@@ -801,14 +850,37 @@ public class PlayerMovement : PlayerSystem
 	#endregion
 
 	#region Spring
-	void OnSpringActivated()
+	void OnSpringActivated(GameObject springObject)
 	{
+		Spring spring = springObject != null ? springObject.GetComponentInParent<Spring>() : null;
+		if (spring != null && !spring.TryFire()) return;
+
+		if (state.isGrappled)
+			ReleaseGrapple(true);
+
 		state.isHanging = false;
 		state.isJumping = false;
 		state.isWallJumping = false;
 		state.isPulling = false;
 		timer.accelTime = 0f;
-		rb.velocity = new Vector2(rb.velocity.x, player.data.springForce);
+
+		if (spring == null)
+		{
+			// Old behaviour: straight up
+			rb.velocity = new Vector2(rb.velocity.x, player.data.springForce);
+			return;
+		}
+
+		Vector2 dir = spring.Direction;
+		float force = spring.force > 0f ? spring.force : player.data.springForce;
+		Vector2 kept = spring.keepPerpendicularSpeed ? rb.velocity - Vector2.Dot(rb.velocity, dir) * dir : Vector2.zero;
+		rb.velocity = dir * force + kept;
+
+		if (spring.refillGrapple && grapples == 0)
+			grapples = 1;
+		// Sideways springs need momentum or run deceleration kills the launch instantly
+		if (Mathf.Abs(dir.x) > 0.1f)
+			AddModifier(new MovementModifier("Spring", 1f, player.data.pullMomentumDuration, player.data.pullMomentumDecay));
 	}
 	#endregion
 

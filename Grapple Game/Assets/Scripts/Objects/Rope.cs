@@ -35,6 +35,8 @@ public class Rope : MonoBehaviour
     [SerializeField] float collisionRadius;
     [SerializeField] LayerMask collisionLayer;
     [SerializeField] float bounceFactor;
+    [Tooltip("How far to look for the way out when a rope point ends up inside a wall")]
+    [SerializeField] float exitProbeDistance = 1f;
     
     [Header("Optimizations")]
     [SerializeField] int subSteps;
@@ -43,7 +45,7 @@ public class Rope : MonoBehaviour
     [Tooltip("Sub steps used once the rope is let go. Lower = cheaper")]
     [SerializeField] int detachedSubSteps = 3;
     [Tooltip("Seconds after letting go before the loose rope stops colliding with the level")]
-    [SerializeField] float detachedCollisionTime = 1.5f;
+    [SerializeField] float detachedCollisionTime = 999f;
     [Tooltip("When the rope is at least this tight (0..1 from the adjustment curve), skip the simulation and draw it straight")]
     [SerializeField] float tightThreshold = 0.98f;
 
@@ -122,7 +124,7 @@ public class Rope : MonoBehaviour
         int steps = isDetached ? Mathf.Min(subSteps, detachedSubSteps) : subSteps;
         for (int i = 0; i < steps; i++)
         {
-            ChangeVelocities(adjustment);
+            ChangeVelocities(adjustment, steps);
             SolveConstraints(tension);
         }
         AdjustRope(distance, adjustment);
@@ -253,15 +255,17 @@ public class Rope : MonoBehaviour
         adjustment = !isDetached ? adjustmentCurve.Evaluate(Mathf.Clamp01((wrappedLength - distance) / adjustmentLength)) : 0;
     }
 
-    void ChangeVelocities(float adjustment)
+    // steps = how many sub steps run this FixedUpdate. Velocity and gravity are split by the steps that actually run.
+    // (Bug fix: a let-go rope ran 3 sub steps but divided by 10, so it moved at 30% speed: "slow motion")
+    void ChangeVelocities(float adjustment, int steps)
     {
         #region Change Velocity
         foreach (Point point in points)
         {
             if (point.isLocked) continue;
             
-            Vector2 velocity = (point.currentPos - point.pastPos) / subSteps;
-            Vector2 gravity = gravityScale * Mathf.Pow(Time.fixedDeltaTime / subSteps, 2) * (1 - adjustment) * Physics.gravity;
+            Vector2 velocity = (point.currentPos - point.pastPos) / steps;
+            Vector2 gravity = gravityScale * Mathf.Pow(Time.fixedDeltaTime / steps, 2) * (1 - adjustment) * Physics.gravity;
             
             point.pastPos += velocity;
             
@@ -354,6 +358,18 @@ public class Rope : MonoBehaviour
                 if (point.isLocked) continue;
                 
                 Vector2 velocity = point.currentPos - point.pastPos;
+
+                // Fast points can skip through a thin wall between checks: sweep from last position first
+                if (velocity.sqrMagnitude > collisionRadius * collisionRadius)
+                {
+                    RaycastHit2D sweep = Physics2D.Linecast(point.pastPos, point.currentPos, collisionLayer);
+                    if (sweep.collider != null && sweep.fraction > 0f)
+                    {
+                        point.currentPos = sweep.point + sweep.normal * collisionRadius;
+                        velocity = Vector2.Reflect(velocity, sweep.normal) * bounceFactor;
+                    }
+                }
+
                 int count = Physics2D.OverlapCircleNonAlloc(point.currentPos, collisionRadius, collisionResults, collisionLayer);
 
                 for (int c = 0; c < count; c++)
@@ -367,7 +383,15 @@ public class Rope : MonoBehaviour
                         Vector2 normal = (point.currentPos - closestPoint).normalized;
                         if (normal == Vector2.zero)
                         {
-                            normal = (point.currentPos - (Vector2) collider.transform.position).normalized;
+                            // The point is fully inside the collider (this is what got ropes stuck in walls).
+                            // The old fallback pushed away from the collider's pivot, which for a tilemap is the
+                            // map's origin, so points were shoved deeper. Find the nearest real surface instead
+                            if (TryFindExit(collider, point.pastPos, point.currentPos, out Vector2 exitPoint, out Vector2 exitNormal))
+                            {
+                                point.currentPos = exitPoint + exitNormal * collisionRadius;
+                                velocity = Vector2.Reflect(velocity, exitNormal) * bounceFactor;
+                            }
+                            continue;
                         }
                         
                         float depth = collisionRadius - distance;
@@ -385,6 +409,47 @@ public class Rope : MonoBehaviour
     
     // snap = true: place points exactly on the line and give them the velocity of that movement,
     // so the rope moves naturally if it goes slack or is let go
+    static readonly Vector2[] exitDirections =
+    {
+        Vector2.up, Vector2.down, Vector2.left, Vector2.right,
+        new Vector2(0.7071f, 0.7071f), new Vector2(-0.7071f, 0.7071f), new Vector2(0.7071f, -0.7071f), new Vector2(-0.7071f, -0.7071f)
+    };
+
+    // Finds the closest surface point to escape a collider the point is stuck inside
+    bool TryFindExit(Collider2D collider, Vector2 pastPos, Vector2 pos, out Vector2 exitPoint, out Vector2 exitNormal)
+    {
+        // 1. Came in from outside this step: go back to where it entered
+        if ((pastPos - pos).sqrMagnitude > 0.000001f && !collider.OverlapPoint(pastPos))
+        {
+            RaycastHit2D entry = Physics2D.Linecast(pastPos, pos, collisionLayer);
+            if (entry.collider != null)
+            {
+                exitPoint = entry.point;
+                exitNormal = entry.normal;
+                return true;
+            }
+        }
+
+        // 2. Probe from outside back toward the point in 8 directions; the nearest surface wins
+        float best = float.MaxValue;
+        exitPoint = pos;
+        exitNormal = Vector2.up;
+        foreach (Vector2 dir in exitDirections)
+        {
+            Vector2 start = pos + dir * exitProbeDistance;
+            RaycastHit2D hit = Physics2D.Raycast(start, -dir, exitProbeDistance, collisionLayer);
+            if (hit.collider == null || hit.fraction <= 0f) continue;
+            float d = (hit.point - pos).sqrMagnitude;
+            if (d < best)
+            {
+                best = d;
+                exitPoint = hit.point;
+                exitNormal = hit.normal;
+            }
+        }
+        return best < float.MaxValue;
+    }
+
     void AdjustRope(float distance, float adjustment, bool snap = false)
     {
         #region Adjustements

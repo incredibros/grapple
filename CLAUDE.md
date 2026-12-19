@@ -7,7 +7,7 @@
 - Unity project root is `Grapple Game/` (note the space). Scenes in build: `MainMenu`, `Game`. `Scene1` and `Prologue` exist but are not in build settings.
 - Fixed timestep **0.02** (50 Hz). Player Rigidbody2D uses interpolation + continuous collision.
 - Packages of note: NaughtyAttributes (in Assets), Scene Fusion 2 Lite (collab editing), 2d-extras (git).
-- Owner: Caedmon (GitHub `NinjaCad`). Repo `incredibros/grapple`. Local clone on owner's PC: `C:\Users\Caedmon\Desktop\Caedmon\Github repositories\Grapple-Collab`.
+- Owner: Caedmon (GitHub `NinjaCad`). Repo `incredibros/grapple`. Local clone on owner's Windows PC (Julian3): `C:\Users\Caedmon\Desktop\Caedmon\Github repositories\grapple` (there is no Grapple-Collab). Reach it with Remote Control; git there needs a safe.directory workaround (folder owned by Administrators).
 
 ## Owner's decisions
 - Game title is **Dark Delvers** (productName changed Dec 2026). A missed grapple costs nothing.
@@ -42,6 +42,14 @@
 - `HitStop.Freeze(seconds)`: freeze frames via timeScale, real-time. Never unpauses the game.
 - `MovementModifier`: named, exponentially decaying momentum. `PlayerMovement.AddModifier` replaces same-name modifiers; summed strength (max 1) softens run acceleration while over run speed. Head-on collisions (dot < -`momentumCancelDot`) cancel them.
 - All new tuning values are in `PlayerData` under Freeze Frames, Momentum Modifiers, Swing Feel, Steering During Pull/Reel. New fields use C# initializers so the existing asset picks up defaults.
+
+## Layers and mechanics
+- Player (6) collides with Platform (7) but NOT with Bouncer (18) or most other layers, so solid mechanics (BounceBlock, BreakableWall) go on Platform. Springs use the Spring layer (17), detected by overlap in PlayerInteractions.
+- Ground = Platform, SemiSolid, Crumbling. Walls = Platform. Grapple layers = Platform, NonGrapple Collider, SemiSolid, Crumbling.
+- Contact normals in the player's OnCollisionEnter2D point from the other collider toward the player.
+
+## UI
+- One stylesheet, `Assets/UI/MainStyles.uss`, with the design tokens in its header comment. Use its classes; avoid inline styles in UXML. Scripts find elements by `name`, so keep names when restyling.
 
 ## Save file
 - JSON at `Application.persistentDataPath/savefile.json`, XOR "encrypted" by default (`useEncryption` on the SaveSystem component; turn it off to read the file while developing).

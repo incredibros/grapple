@@ -48,6 +48,7 @@ public struct PlayerEvents
     #region Extras
     public Action<GameObject> OnOrbPickUp;
     public Action<GameObject> OnCrystalPickUp;
-    public Action OnSpringActivated;
+    // Passes the spring object that was touched (it may have a Spring component with direction/force)
+    public Action<GameObject> OnSpringActivated;
     #endregion
 }

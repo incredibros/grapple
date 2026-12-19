@@ -1,7 +1,9 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
-using UnityEditor;
+#if UNITY_EDITOR
+using UnityEditor;   // editor-only; unguarded it breaks player builds
+#endif
 
 [ExecuteAlways]
 public class TileSnapper : MonoBehaviour

@@ -2,6 +2,32 @@
 
 Every change Claude makes, newest first. Each entry: what changed, why, and where.
 
+## 2026-12-19: Round 2 (branch `claude/polish-pass-1`, commit 3)
+Type-checked against Unity 2021.3 assemblies; not play-tested yet.
+
+### Rope
+- **Let-go rope moved in slow motion** (owner report): loose ropes ran 3 sub steps but split velocity by 10, so they moved at ~30% speed. Velocity and gravity are now split by the sub steps that actually run. (`Rope.ChangeVelocities`)
+- **Rope stuck inside walls** (owner report): when a point ended up fully inside a collider, the old fallback pushed it away from the collider's pivot (the tilemap origin), often deeper in. Now it backs out the way it came in, or probes 8 directions for the nearest surface (`TryFindExit`, `exitProbeDistance`). Fast points also sweep from their last position so they can't skip through thin walls. Loose ropes keep colliding for their whole life (`detachedCollisionTime` now 999).
+
+### UI (one consistent style)
+- `MainStyles.uss` rewritten as a small design system: one type scale (160/96/48/34/26), one spacing scale (8/16/24/48/96), one set of whites. Classes: `container`, `background(--dim)`, `menu`, `panel`, `button-row`, `header`, `subtitle`, `page-title`, `section-label`, `body-text`, `buttons(--small)`, `settings-row`, `counter`.
+- All five UXML screens now use those classes instead of one-off inline styles and absolute pixel positions. Element names that scripts look up are unchanged.
+- Settings grouped into Display / Audio / Gameplay. Fixed "Qaulity" typo. Pause title "Paused". Main menu subtitle "follow the tether".
+- **Fix**: sliders had `picking-mode="Ignore"`, so the mouse could not drag them. Removed.
+- Crystal counter (HUD and pause) now a glowing diamond icon + number, in the same style.
+
+### Glow / Bloom
+- HDR turned on in all six URP pipeline assets.
+- `GlowSetup.cs` (new): after each scene loads, turns on post processing for the main camera and, if the scene has no Volume, adds a global Bloom volume (intensity 1.2, threshold 0.9, scatter 0.6). Add your own Volume to a scene to tune by hand; the script then leaves it alone.
+
+### New mechanics
+- **Directional springs**: optional `Spring` component (direction, force, keep perpendicular speed, refill grapple, cooldown). Springs without it behave as before. `OnSpringActivated` now passes the spring object.
+- **Bounce blocks**: `BounceBlock` on a solid Platform-layer collider launches you away from the face you hit, keeps most of your speed along the face, refills the grapple, small freeze.
+- **Breakable walls**: `BreakableWall` breaks when you hit it faster than `requiredSpeed` (12; run is 9, pull ~14); you keep 85% of your speed and go through. Comes back on respawn.
+- Editor menu **GameObject > Dark Delvers >** Spring (Up), Spring (Right), Bounce Block, Breakable Wall: creates each one ready to use, snapped to the half grid.
+- Fix: impact speed is now recorded even during a pull (FixedUpdate returned before recording it).
+- `TileSnapper.cs`: `using UnityEditor` wrapped in `#if UNITY_EDITOR` so player builds don't fail on it.
+
 ## 2026-12-19: Owner answers applied
 - Owner confirmed: a missed grapple costs nothing (`keepGrappleOnMiss` stays on).
 - **Renamed the game to Dark Delvers**: main menu title, README heading, and `productName` in Project Settings. Note: `productName` is part of `Application.persistentDataPath`, so the save file location changes and any old save/settings from "Grapple Game" won't be found.
@@ -64,8 +90,7 @@ Code was type-checked against Unity 2021.3 assemblies (compiles). **Not yet play
 - `CLAUDE.md`, `docs/GAME_DESIGN.md`, `docs/CHANGELOG_CLAUDE.md`.
 
 ## Next steps (not done, need the Unity Editor)
-- Half-tile grid (0.5 unit) conversion of tilemaps and player check sizes.
+- Half-tile grid (0.5 unit) conversion of tilemaps and player check sizes (plan proposed to owner, waiting on answer).
 - Wireframe art pass (materials, tiles, player).
 - New humanoid player sprite with outline.
-- Bloom Volume for the glow.
 - Play-test and tune every new value in `PlayerData`.

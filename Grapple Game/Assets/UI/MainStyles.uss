@@ -1,24 +1,128 @@
-.header {
-    font-size: 180px;
-    text-shadow: 0 0 18px rgba(255, 255, 255, 0.85);
-    letter-spacing: 12px;
-    -unity-text-align: middle-center;
-    -unity-font-style: bold;
-    margin-top: 75px;
-    white-space: nowrap;
+/* =========================================================================
+   Dark Delvers UI style sheet. Every menu and the HUD use these classes.
+   Look: white glowing lines and text on near-black, like the wireframe world.
+   Sizes are for the 1920x1080 reference resolution (PanelSettings scales them).
+
+   Scale:   title 160 | page title 96 | button 48 | body 34 | small 26
+   Spacing: 8 | 16 | 24 | 48 | 96
+   Colors:  white 100% (active), 85% (idle text), 35% (idle lines), 10% (fills)
+   ========================================================================= */
+
+/* ---------- Layout ---------- */
+.container {
+    width: 100%;
+    height: 100%;
     align-items: center;
-    color: rgb(255, 255, 255);
-    background-color: rgba(0, 0, 0, 0);
-    -unity-background-image-tint-color: rgba(255, 255, 255, 0);
-    border-top-width: 100px;
+    justify-content: center;
+    flex-direction: column;
 }
 
+.container--hud {
+    align-items: flex-start;
+    justify-content: flex-start;
+    padding: 48px;
+}
+
+.background {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    background-color: rgb(8, 8, 12);
+}
+
+/* Pause menu: see the game behind it */
+.background--dim {
+    background-color: rgba(8, 8, 12, 0.75);
+}
+
+.menu {
+    width: 480px;
+    align-items: stretch;
+    margin-top: 48px;
+}
+
+.button-row {
+    flex-direction: row;
+    justify-content: center;
+    margin-top: 48px;
+}
+
+.panel {
+    width: 900px;
+    padding: 24px 48px;
+    border-width: 2px;
+    border-color: rgba(255, 255, 255, 0.35);
+    border-radius: 8px;
+    background-color: rgba(255, 255, 255, 0.03);
+}
+
+.panel--center {
+    align-items: center;
+    padding: 48px;
+}
+
+/* ---------- Text ---------- */
+.unity-label {
+    color: rgba(255, 255, 255, 0.85);
+    text-shadow: 0 0 8px rgba(255, 255, 255, 0.5);
+    font-size: 34px;
+}
+
+.header {
+    font-size: 160px;
+    -unity-text-align: middle-center;
+    -unity-font-style: bold;
+    white-space: nowrap;
+    letter-spacing: 16px;
+    color: rgb(255, 255, 255);
+    text-shadow: 0 0 24px rgba(255, 255, 255, 0.9);
+}
+
+.subtitle {
+    font-size: 34px;
+    letter-spacing: 8px;
+    -unity-text-align: middle-center;
+    color: rgba(255, 255, 255, 0.55);
+    margin-top: 8px;
+}
+
+.page-title {
+    font-size: 96px;
+    -unity-text-align: middle-center;
+    -unity-font-style: bold;
+    letter-spacing: 10px;
+    color: rgb(255, 255, 255);
+    text-shadow: 0 0 18px rgba(255, 255, 255, 0.85);
+    margin-bottom: 48px;
+}
+
+.section-label {
+    font-size: 26px;
+    letter-spacing: 6px;
+    color: rgba(255, 255, 255, 0.55);
+    margin-top: 24px;
+    margin-bottom: 8px;
+    padding-bottom: 4px;
+    border-bottom-width: 1px;
+    border-color: rgba(255, 255, 255, 0.2);
+}
+
+.body-text {
+    font-size: 48px;
+    -unity-text-align: upper-center;
+    white-space: normal;
+}
+
+/* ---------- Buttons ---------- */
 .buttons {
-    width: 25%;
+    height: 80px;
+    margin: 8px 0;
+    padding: 0 24px;
     -unity-text-align: middle-center;
     white-space: nowrap;
-    font-size: 60px;
-    align-items: center;
+    font-size: 48px;
     color: rgba(255, 255, 255, 0.85);
     background-color: rgba(0, 0, 0, 0);
     border-width: 2px;
@@ -29,9 +133,14 @@
     transition-duration: 0.12s;
 }
 
-/* Hover and focus (keyboard/controller) look the same: brighter glow */
+.buttons--small {
+    width: 260px;
+    margin: 0 16px;
+}
+
+/* Hover (mouse) and focus (keyboard/controller) look the same */
 .buttons:hover, .buttons:focus {
-    scale: 1.08 1.08;
+    scale: 1.05 1.05;
     color: rgb(255, 255, 255);
     border-color: rgb(255, 255, 255);
     background-color: rgba(255, 255, 255, 0.10);
@@ -42,68 +151,83 @@
     background-color: rgba(255, 255, 255, 0.25);
 }
 
-/* Shared white glowing text for labels in every menu */
-.unity-label {
+/* ---------- Settings rows ---------- */
+.settings-row {
+    height: 64px;
+    margin: 4px 0;
+    align-items: center;
+}
+
+.settings-row > .unity-label {
+    min-width: 380px;
+    font-size: 34px;
+}
+
+.settings-row:focus > .unity-label, .settings-row:hover > .unity-label {
     color: rgb(255, 255, 255);
-    text-shadow: 0 0 8px rgba(255, 255, 255, 0.6);
-}
-
-.container {
-    width: 100%;
-    height: 100%;
-    align-items: center;
-}
-
-.background {
-    position: absolute;
-    left: 0;
-    top: 0;
-    right: 0;
-    bottom: 0;
-    width: 100%;
-    height: 100%;
-}
-
-Toggle .unity-toggle__checkmark {
-    width: 30px;
-    height: 30px;
-}
-
-.settings-toggle .unity-toggle__label {
-    margin-right: 25px;
-}
-
-.settings-slider {
-    width: 300px;
-    justify-content: center;
-    align-items: center;
+    text-shadow: 0 0 14px rgba(255, 255, 255, 1);
 }
 
 .settings-slider .unity-base-slider__tracker {
-    height: 15px;
-    border-radius: 10px;
-    background-color: rgba(255, 255, 255, 0.15);
-    border-color: rgba(255, 255, 255, 0.6);
+    height: 6px;
+    border-radius: 3px;
+    border-width: 0;
+    background-color: rgba(255, 255, 255, 0.25);
 }
 
 .settings-slider .unity-base-slider__dragger {
-    width: 30px;
-    height: 30px;
-    border-radius: 15px;
-    margin-top: -12.5px;
+    width: 28px;
+    height: 28px;
+    border-radius: 14px;
+    margin-top: -11px;
+    border-width: 0;
     background-color: rgb(255, 255, 255);
-    border-color: rgb(255, 255, 255);
 }
 
 Toggle .unity-toggle__checkmark {
+    width: 32px;
+    height: 32px;
+    border-width: 2px;
+    border-radius: 4px;
+    border-color: rgba(255, 255, 255, 0.85);
     background-color: rgba(0, 0, 0, 0);
-    border-color: rgb(255, 255, 255);
     -unity-background-image-tint-color: rgb(255, 255, 255);
 }
 
-/* Dropdowns (resolution, graphics) */
 .unity-base-popup-field__input, .unity-popup-field__input, .unity-base-field__input {
-    background-color: rgba(0, 0, 0, 0.4);
-    border-color: rgba(255, 255, 255, 0.6);
+    font-size: 30px;
     color: rgb(255, 255, 255);
+    background-color: rgba(0, 0, 0, 0.4);
+    border-width: 2px;
+    border-color: rgba(255, 255, 255, 0.35);
+    border-radius: 6px;
+}
+
+/* ---------- HUD crystal counter (in game and on the pause screen) ---------- */
+.counter {
+    flex-direction: row;
+    align-items: center;
+}
+
+.counter--corner {
+    position: absolute;
+    top: 48px;
+    right: 48px;
+}
+
+/* A small glowing diamond made from a rotated outlined square */
+.counter__icon {
+    width: 28px;
+    height: 28px;
+    rotate: 45deg;
+    margin-right: 20px;
+    border-width: 3px;
+    border-color: rgb(255, 255, 255);
+    background-color: rgba(255, 255, 255, 0.15);
+}
+
+.counter__value {
+    font-size: 56px;
+    color: rgb(255, 255, 255);
+    text-shadow: 0 0 12px rgba(255, 255, 255, 0.9);
 }

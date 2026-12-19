@@ -54,7 +54,7 @@ public class PlayerInteractions : PlayerSystem
             // Spring
             else if (i == 3 && hitCollider != null)
             {
-                player.events.OnSpringActivated?.Invoke();
+                player.events.OnSpringActivated?.Invoke(hitCollider.gameObject);
             }
             // Crystal
             else if (i == 4 && hitCollider != null)
