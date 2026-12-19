@@ -2,6 +2,11 @@
 
 Every change Claude makes, newest first. Each entry: what changed, why, and where.
 
+## 2026-12-19: Owner answers applied
+- Owner confirmed: a missed grapple costs nothing (`keepGrappleOnMiss` stays on).
+- **Renamed the game to Dark Delvers**: main menu title, README heading, and `productName` in Project Settings. Note: `productName` is part of `Application.persistentDataPath`, so the save file location changes and any old save/settings from "Grapple Game" won't be found.
+- **Rope tight mode** (owner approved): while attached and tight (`tightThreshold`, 0.98 on the adjustment curve), the rope skips the Verlet solver and is placed as straight lines through the wrap points, with point velocities kept so it moves naturally when it goes slack or is let go. Also skips locked points and guards a divide-by-zero when two wrap points overlap. (`Rope.FixedUpdate`, `Rope.AdjustRope`)
+
 ## 2026-12-19: Polish pass 1 (branch `claude/polish-pass-1`)
 
 Code was type-checked against Unity 2021.3 assemblies (compiles). **Not yet play-tested in the Editor**; all tuning values below are first guesses meant to be adjusted in `PlayerData`.
@@ -14,7 +19,7 @@ Code was type-checked against Unity 2021.3 assemblies (compiles). **Not yet play
   - `NonGrappleable` surfaces now block the grapple instead of being hooked.
   - Hits that start inside a collider (distance 0) are ignored.
   - `clampGrapple` used `min.y` for both Y limits. Now uses `min.y` and `max.y`.
-  - A miss no longer uses up your grapple (`keepGrappleOnMiss`, default on). **Ask owner** if a miss should cost the charge.
+  - A miss no longer uses up your grapple (`keepGrappleOnMiss`, default on). Owner confirmed this.
 - **"Goes crazy when letting go at max length"**: releasing during the release delay detached the rope but left the physics joint on, so the player stayed tethered to an invisible rope. Release is now buffered and applied when the delay ends, and the rope/animation listen to a new `OnGrappleRelease` event fired only when the grapple is truly released. (`PlayerEvents`, `PlayerMovement.ReleaseGrapple`, `PlayerRope`, `PlayerAnimation`)
 - **Crumbling platforms** fired `ReleaseGrapplePoint` but nothing listened, so you stayed hooked to a platform that vanished. Now passes the platform and movement lets go if it's the one you're on. (`CrumblingPlatform`, `PlayerMovement.OnReleaseGrapplePoint`)
 - **Grapple cooldown** `grappleCooldownTime` (fixed frames) after grapple, miss, release and pull.

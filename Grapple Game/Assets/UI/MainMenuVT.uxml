@@ -2,7 +2,7 @@
     <Style src="project://database/Assets/UI/MainStyles.uss?fileID=7433441132597879392&amp;guid=ba0bc3b172effc44d9df3879b20a58f2&amp;type=3#MainStyles" />
     <ui:VisualElement name="Container" class="container">
         <ui:VisualElement name="Background" class="background" style="background-color: rgb(8, 8, 12);" />
-        <ui:Label text="Mount Vulcano" display-tooltip-when-elided="true" name="GameTitle" class="header" style="font-size: 200px; -unity-text-align: upper-center; margin-top: 30px;" />
+        <ui:Label text="Dark Delvers" display-tooltip-when-elided="true" name="GameTitle" class="header" style="font-size: 200px; -unity-text-align: upper-center; margin-top: 30px;" />
         <ui:VisualElement name="Actions" style="height: 50%; width: 50%; align-items: center; margin-top: 150px; justify-content: center;">
             <ui:Button text="Play" display-tooltip-when-elided="true" name="Play" class="buttons" style="margin-bottom: 25px; margin-top: 25px;" />
             <ui:Button text="Options" display-tooltip-when-elided="true" name="Options" class="buttons" style="margin-top: 10px;" />

@@ -9,6 +9,11 @@
 - Packages of note: NaughtyAttributes (in Assets), Scene Fusion 2 Lite (collab editing), 2d-extras (git).
 - Owner: Caedmon (GitHub `NinjaCad`). Repo `incredibros/grapple`. Local clone on owner's PC: `C:\Users\Caedmon\Desktop\Caedmon\Github repositories\Grapple-Collab`.
 
+## Owner's decisions
+- Game title is **Dark Delvers** (productName changed Dec 2026). A missed grapple costs nothing.
+- Rope: approved "tight mode" (no simulation while taut).
+- Owner wants changes applied to the local clone first; pushing to GitHub comes later.
+
 ## Owner's rules
 - Keep existing code and formatting; fix in place. **Ask before major rewrites** and offer better alternatives as proposals.
 - Movement should feel like Celeste: fast, fluid, forgiving.

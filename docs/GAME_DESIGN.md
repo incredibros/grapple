@@ -2,7 +2,6 @@
 
 A fast, fluid 2D precision platformer built around a magic tether that you grapple and pull with. Think **Celeste** movement, **Tethergeist** grappling, and **Hollow Knight** atmosphere.
 
-> Working title in the build is still "Mount Vulcano". The design doc calls the game "Dark Delvers".
 
 ---
 
@@ -27,7 +26,7 @@ A fast, fluid 2D precision platformer built around a magic tether that you grapp
 | Jump | Space, W or Up | Variable height (release early to cut the jump) |
 | Wall jump | Jump while touching a wall | |
 | Fast fall | S or Down | Reach max fall speed faster |
-| Grapple | Left click (hold) | Shoot the tether at the mouse. Hold to hang and swing. Release to let go |
+| Grapple | Left click (hold) | Shoot the tether at the mouse. Hold to hang and swing. Release to let go. A miss costs nothing |
 | Pull | Right click | Celeste-hyperdash-like boost toward the grapple point |
 | Grapple jump | Jump while swinging (or just after letting go) | Lets go with a small speed and height boost |
 | Pause | Esc | |

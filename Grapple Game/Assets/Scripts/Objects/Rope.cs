@@ -44,6 +44,8 @@ public class Rope : MonoBehaviour
     [SerializeField] int detachedSubSteps = 3;
     [Tooltip("Seconds after letting go before the loose rope stops colliding with the level")]
     [SerializeField] float detachedCollisionTime = 1.5f;
+    [Tooltip("When the rope is at least this tight (0..1 from the adjustment curve), skip the simulation and draw it straight")]
+    [SerializeField] float tightThreshold = 0.98f;
 
     [Header("Look")]
     [Tooltip("Turn off to keep the colors set on the Line Renderer instead")]
@@ -109,6 +111,14 @@ public class Rope : MonoBehaviour
 
         CheckForWrapping();
         FindValuesForRope(out float distance, out float tension, out float adjustment);
+        // Tight rope: no need to simulate, it is a straight line through the wrap points.
+        // This skips the solver for most of a swing, which is where the rope spent its CPU
+        if (!isDetached && adjustment >= tightThreshold)
+        {
+            AdjustRope(distance, 1f, true);
+            return;
+        }
+
         int steps = isDetached ? Mathf.Min(subSteps, detachedSubSteps) : subSteps;
         for (int i = 0; i < steps; i++)
         {
@@ -373,7 +383,9 @@ public class Rope : MonoBehaviour
         }
     }
     
-    void AdjustRope(float distance, float adjustment)
+    // snap = true: place points exactly on the line and give them the velocity of that movement,
+    // so the rope moves naturally if it goes slack or is let go
+    void AdjustRope(float distance, float adjustment, bool snap = false)
     {
         #region Adjustements
         if (isDetached || wrappedLength - distance > adjustmentLength)
@@ -389,12 +401,21 @@ public class Rope : MonoBehaviour
             Vector2 endPos = wrapPoints[i + 1].pos;
 
             float boundedDistance = Vector2.Distance(startPos, endPos);
+            if (boundedDistance < 0.0001f) continue;   // avoid dividing by zero when two wrap points overlap
             float offset = lineLength - wrapPoints[i].remainder;
             
             for (int j = 0; j < totalBoundedPoints; j++)
             {
                 int index = startIndex + j;
                 Vector2 setPos = Vector2.Lerp(startPos, endPos, ((float) (j * lineLength) + offset) / boundedDistance);
+                if (points[index].isLocked) continue;
+                if (snap)
+                {
+                    points[index].pastPos = points[index].currentPos;
+                    points[index].currentPos = setPos;
+                    continue;
+                }
+
                 Vector2 displacement = setPos - points[index].currentPos;
 
                 points[index].currentPos += displacement * adjustment;
