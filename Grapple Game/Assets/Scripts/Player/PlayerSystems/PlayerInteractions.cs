@@ -28,6 +28,9 @@ public class PlayerInteractions : PlayerSystem
 
     void Update()
     {
+        // While dead (during the respawn delay) don't keep re-triggering hazards, orbs, etc.
+        if (player.tempData.IsDead || MainMenu.GameIsPaused) return;
+
         for (int i = 0; i < layerMask.Count; i++)
         {
             Collider2D hitCollider = Physics2D.OverlapBox(transform.position, checkSize[i], 0f, layerMask[i]);
@@ -41,6 +44,7 @@ public class PlayerInteractions : PlayerSystem
             else if (i == 1 && hitCollider != null)
             {
                 player.events.OnDeath?.Invoke();
+                return;
             }
             // Orb
             else if (i == 2 && hitCollider != null)

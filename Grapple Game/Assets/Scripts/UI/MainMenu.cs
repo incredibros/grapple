@@ -49,7 +49,13 @@ public class MainMenu : MonoBehaviour
 
     void LoadAsync()
     {
-        AsyncOperation operation = SceneManager.LoadSceneAsync("Game");
+        // Continue from the level in the save file if there is one, otherwise start at "Game"
+        string level = "Game";
+        SaveSystem save = SaveSystem.Current;
+        if (save != null && save.HasProgress && Application.CanStreamedLevelBeLoaded(save.Data.currentLevel))
+            level = save.Data.currentLevel;
+
+        AsyncOperation operation = SceneManager.LoadSceneAsync(level);
         /*operation.allowSceneActivation = false;
 
         loadingSlider.minValue = 0f;

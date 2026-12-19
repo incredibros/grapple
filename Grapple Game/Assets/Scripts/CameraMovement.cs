@@ -1,6 +1,5 @@
 using System.Collections;
 using System.Collections.Generic;
-using Unity.VisualScripting.FullSerializer;
 using UnityEngine;
 
 public class CameraMovement : MonoBehaviour
@@ -32,8 +31,9 @@ public class CameraMovement : MonoBehaviour
     void Awake()
     {
         target = GameObject.FindWithTag("Player");
-        playerScript = target.GetComponent<Player>();
         foundPlayer = target != null;
+        if (foundPlayer)
+            playerScript = target.GetComponent<Player>();
     }
     
     void Start()

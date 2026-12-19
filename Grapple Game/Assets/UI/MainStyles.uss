@@ -1,5 +1,7 @@
 .header {
     font-size: 180px;
+    text-shadow: 0 0 18px rgba(255, 255, 255, 0.85);
+    letter-spacing: 12px;
     -unity-text-align: middle-center;
     -unity-font-style: bold;
     margin-top: 75px;
@@ -17,16 +19,33 @@
     white-space: nowrap;
     font-size: 60px;
     align-items: center;
-    color: rgb(255, 255, 255);
+    color: rgba(255, 255, 255, 0.85);
     background-color: rgba(0, 0, 0, 0);
+    border-width: 2px;
+    border-color: rgba(255, 255, 255, 0.35);
+    border-radius: 6px;
+    text-shadow: 0 0 8px rgba(255, 255, 255, 0.5);
+    transition-property: scale, background-color, border-color, color;
+    transition-duration: 0.12s;
 }
 
-.buttons:hover {
-    scale: 1.1 1.1;
+/* Hover and focus (keyboard/controller) look the same: brighter glow */
+.buttons:hover, .buttons:focus {
+    scale: 1.08 1.08;
+    color: rgb(255, 255, 255);
+    border-color: rgb(255, 255, 255);
+    background-color: rgba(255, 255, 255, 0.10);
+    text-shadow: 0 0 16px rgba(255, 255, 255, 1);
 }
 
-.buttons:focus {
-    scale: 1.1 1.1;
+.buttons:active {
+    background-color: rgba(255, 255, 255, 0.25);
+}
+
+/* Shared white glowing text for labels in every menu */
+.unity-label {
+    color: rgb(255, 255, 255);
+    text-shadow: 0 0 8px rgba(255, 255, 255, 0.6);
 }
 
 .container {
@@ -63,6 +82,8 @@ Toggle .unity-toggle__checkmark {
 .settings-slider .unity-base-slider__tracker {
     height: 15px;
     border-radius: 10px;
+    background-color: rgba(255, 255, 255, 0.15);
+    border-color: rgba(255, 255, 255, 0.6);
 }
 
 .settings-slider .unity-base-slider__dragger {
@@ -70,4 +91,19 @@ Toggle .unity-toggle__checkmark {
     height: 30px;
     border-radius: 15px;
     margin-top: -12.5px;
+    background-color: rgb(255, 255, 255);
+    border-color: rgb(255, 255, 255);
+}
+
+Toggle .unity-toggle__checkmark {
+    background-color: rgba(0, 0, 0, 0);
+    border-color: rgb(255, 255, 255);
+    -unity-background-image-tint-color: rgb(255, 255, 255);
+}
+
+/* Dropdowns (resolution, graphics) */
+.unity-base-popup-field__input, .unity-popup-field__input, .unity-base-field__input {
+    background-color: rgba(0, 0, 0, 0.4);
+    border-color: rgba(255, 255, 255, 0.6);
+    color: rgb(255, 255, 255);
 }

@@ -15,6 +15,7 @@ public class Rope : MonoBehaviour
     public List<WrapPoint> wrapPoints = new List<WrapPoint>();
 
     static readonly Collider2D[] collisionResults = new Collider2D[8];
+    readonly List<RaycastHit2D> cornerHits = new List<RaycastHit2D>(2);
     Vector3[] renderPositions;
 
     [HideInInspector] public float maxLength;
@@ -39,6 +40,16 @@ public class Rope : MonoBehaviour
     [SerializeField] int subSteps;
     [SerializeField] int iterationsPerSubStep;
     [SerializeField] int collisionIntervals;
+    [Tooltip("Sub steps used once the rope is let go. Lower = cheaper")]
+    [SerializeField] int detachedSubSteps = 3;
+    [Tooltip("Seconds after letting go before the loose rope stops colliding with the level")]
+    [SerializeField] float detachedCollisionTime = 1.5f;
+
+    [Header("Look")]
+    [Tooltip("Turn off to keep the colors set on the Line Renderer instead")]
+    [SerializeField] bool useTetherColor = true;
+    [Tooltip("HDR white. Values above 1 glow when Bloom is turned on in the scene's post processing Volume")]
+    [ColorUsage(true, true)] [SerializeField] Color tetherColor = new Color(2f, 2f, 2f, 1f);
 
     [Header("Wrap")]
     [SerializeField] float wrapResolution;
@@ -57,6 +68,11 @@ public class Rope : MonoBehaviour
     {
         lineRenderer.startWidth = collisionRadius * 2;
         lineRenderer.endWidth = collisionRadius * 2;
+        if (useTetherColor)
+        {
+            lineRenderer.startColor = tetherColor;
+            lineRenderer.endColor = tetherColor;
+        }
         timeAfterDetached = 0.0f;
 
         lineRenderer.positionCount = points.Count;
@@ -87,9 +103,14 @@ public class Rope : MonoBehaviour
 
     void FixedUpdate()
     {
+        // Detached ropes are just falling scraps: simulate them more cheaply, and stop colliding after a while
+        if (isDetached && timeAfterDetached > detachedCollisionTime)
+            stopCollisions = true;
+
         CheckForWrapping();
         FindValuesForRope(out float distance, out float tension, out float adjustment);
-        for (int i = 0; i < subSteps; i++)
+        int steps = isDetached ? Mathf.Min(subSteps, detachedSubSteps) : subSteps;
+        for (int i = 0; i < steps; i++)
         {
             ChangeVelocities(adjustment);
             SolveConstraints(tension);
@@ -107,6 +128,7 @@ public class Rope : MonoBehaviour
         // Start: Player (wrapPoints[^1]), End: last wrapPoint (wrapPoints[^2])
         
         RaycastHit2D hit;
+        cornerHits.Clear();
         float distance = Vector2.Distance(points[^1].pastPos, points[^1].currentPos);
         int steps = Mathf.Min(Mathf.CeilToInt(distance / wrapResolution), maxWrapChecks);
         Vector2 end = wrapPoints[^2].pos;
@@ -114,18 +136,18 @@ public class Rope : MonoBehaviour
         for (int i = 0; i < steps + 1; i++)
         {
             Vector2 start = i != steps ? Vector2.Lerp(points[^1].pastPos, points[^1].currentPos, wrapResolution * i / distance) : points[^1].currentPos;
-            List<RaycastHit2D> cornerHits = new List<RaycastHit2D>();
-            
+
             hit = Physics2D.Linecast(start, end, collisionLayer);
             if (hit.collider == null || Vector2.Distance(hit.point, end) < 0.1f)
                 continue;
+            cornerHits.Clear();
             cornerHits.Add(hit);
             
             hit = Physics2D.Linecast(end, start, collisionLayer);
             if (hit.collider == null || Vector2.Distance(cornerHits[0].point, hit.point) > 0.45f)
             {
                 WrapPointFallback(end, cornerHits[0].point, (start - end).normalized);
-                Debug.Log("Fallback: no collision or too far collision");
+                RopeLog("Fallback: no collision or too far collision");
                 break;
             }
             cornerHits.Add(hit);
@@ -141,7 +163,7 @@ public class Rope : MonoBehaviour
             if (Mathf.Abs(determinate) < 1e-6f)
             {
                 WrapPointFallback(end, cornerHits[0].point, (start - end).normalized);
-                Debug.Log("Fallback: raycast within collider");
+                RopeLog("Fallback: raycast within collider");
                 break;
             }
             
@@ -152,14 +174,22 @@ public class Rope : MonoBehaviour
             Vector2 newPos = corner + offset;
             FindValuesForWrapPoint(end, newPos, out int index, out float remainder);
             wrapPoints.Insert(wrapPoints.Count - 1, new WrapPoint(newPos, index, remainder));
+            RecordWrapSide();
             player.events.OnChangeAnchorPoint?.Invoke(newPos, true);
             wrappedLength -= Vector2.Distance(end, newPos);
-            Debug.Log(corner + ", " + offset);
+            RopeLog(corner + ", " + offset);
             break;
         }
 
         if (wrapPoints.Count == 2) return;
         
+        // Unwrap only once the rope has swung back past the corner (the bend flipped sides) AND the player can
+        // see the previous point again. Checking line of sight alone unwrapped too early and let the rope cut
+        // through corners
+        float currentSide = BendSide(wrapPoints[^3].pos, wrapPoints[^2].pos, wrapPoints[^1].pos);
+        bool swungBack = wrapPoints[^2].side == 0f || currentSide != wrapPoints[^2].side;
+        if (!swungBack) return;
+
         hit = Physics2D.Linecast(wrapPoints[^1].pos, wrapPoints[^3].pos, collisionLayer);
         if (hit.collider == null || Vector2.Distance(hit.point, wrapPoints[^3].pos) <= 0.1f)
         {
@@ -175,8 +205,22 @@ public class Rope : MonoBehaviour
         Vector2 newPos = hitPos + partialOffset;
         FindValuesForWrapPoint(wrapPos, newPos, out int index, out float remainder);
         wrapPoints.Insert(wrapPoints.Count - 1, new WrapPoint(newPos, index, remainder));
+        RecordWrapSide();
         player.events.OnChangeAnchorPoint?.Invoke(newPos, true);
         wrappedLength -= Vector2.Distance(wrapPos, newPos);
+    }
+
+    // Which way the rope bends around the newest wrap point (+1 or -1)
+    static float BendSide(Vector2 previous, Vector2 corner, Vector2 player)
+    {
+        Vector2 a = corner - previous;
+        Vector2 b = player - corner;
+        return Mathf.Sign(a.x * b.y - a.y * b.x);
+    }
+
+    void RecordWrapSide()
+    {
+        wrapPoints[^2].side = BendSide(wrapPoints[^3].pos, wrapPoints[^2].pos, wrapPoints[^1].pos);
     }
 
     void FindValuesForWrapPoint(Vector2 wrapPos, Vector2 newPos, out int index, out float remainder)
@@ -188,7 +232,7 @@ public class Rope : MonoBehaviour
         index = Mathf.FloorToInt(accumulatedLength / lineLength);
         remainder = accumulatedLength % lineLength;
 
-        Debug.Log("Max length: " + maxLength + ", Line Length: " + lineLength + ", Lines: " + lines.Count + ", Index: " + index + ", Remainder: " + remainder);
+        RopeLog("Max length: " + maxLength + ", Line Length: " + lineLength + ", Lines: " + lines.Count + ", Index: " + index + ", Remainder: " + remainder);
     }
     #endregion
 
@@ -306,7 +350,6 @@ public class Rope : MonoBehaviour
                 {
                     Collider2D collider = collisionResults[c];
 
-                    Physics2D.SyncTransforms();
                     Vector2 closestPoint = collider.ClosestPoint(point.currentPos);
                     float distance = Vector2.Distance(point.currentPos, closestPoint);
                     if (distance < collisionRadius)
@@ -369,6 +412,11 @@ public class Rope : MonoBehaviour
         } */
         #endregion
     }
+
+    // Logging every physics step is slow and allocates memory. Add ROPE_DEBUG to
+    // Project Settings > Player > Scripting Define Symbols to see these logs again.
+    [System.Diagnostics.Conditional("ROPE_DEBUG")]
+    static void RopeLog(string message) => Debug.Log(message);
 
     public void DetachRope()
     {
@@ -436,6 +484,7 @@ public class WrapPoint
     public Vector2 pos;
     public int index;
     public float remainder;
+    public float side;   // which way the rope bends around this point when it was created (0 = unknown)
 
     public WrapPoint(Vector2 p, int i, float r)
     {
