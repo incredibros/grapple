@@ -2,6 +2,15 @@
 
 Every change Claude makes, newest first. Each entry: what changed, why, and where.
 
+## 2026-12-19: Half tiles (owner chose option b: convert every tile)
+- New editor tool `Editor/Tools/HalfTileConverter.cs`: **Tools > Dark Delvers > Half Tiles**, with Preview (prints only) and Convert (undoable). Also `HalfTileConverter.BatchConvertGameScene` for command-line runs.
+- Moves every tile from the 1-unit tilemaps into their matching `Half...` tilemaps on the existing `HalfGrid`, using the existing 8px art (`Grapple_Game_Tilesheet_3`):
+  - `GroundRuleTile` -> `HalfGroundRuleTile`, all four half cells (the rule tile redraws edges).
+  - Semi-solids `1_47..1_50` -> `3_51..3_54`, top two half cells.
+  - Spikes `1_52` (up) -> `3_47` bottom, `1_53` (left wall) -> `3_48` left, `1_54` (down) -> `3_49` top, `1_55` (right wall) -> `3_50` right.
+  - Spikes and semi-solids only fill the edge they sit on, so their hit boxes now match the art (spike hit boxes get smaller: fairer, Celeste-like).
+- Unknown tiles stay on the full grid and are listed in the Console. The emptied full-size tilemaps are left in place.
+
 ## 2026-12-19: Round 2 (branch `claude/polish-pass-1`, commit 3)
 Type-checked against Unity 2021.3 assemblies; not play-tested yet.
 

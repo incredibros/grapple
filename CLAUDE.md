@@ -48,6 +48,10 @@
 - Ground = Platform, SemiSolid, Crumbling. Walls = Platform. Grapple layers = Platform, NonGrapple Collider, SemiSolid, Crumbling.
 - Contact normals in the player's OnCollisionEnter2D point from the other collider toward the player.
 
+## Tiles
+- Two grids in Game scene: `Grid` (1 unit: PlatformTilemap, HazardTilemap, SemiSolidTilemap, SpriteTilemap, ExtraTilemap) and `HalfGrid` (0.5 unit: Half* versions). Owner decided (Dec 2026) the game uses **half tiles only**; `HalfTileConverter` moves everything to HalfGrid. Paint new levels on the Half* tilemaps.
+- Tilesheet_1 = 16px tiles (1 unit), Tilesheet_3 = 8px tiles (0.5 unit), both 16 PPU. Index numbers do NOT match between sheets; see the map in HalfTileConverter.
+
 ## UI
 - One stylesheet, `Assets/UI/MainStyles.uss`, with the design tokens in its header comment. Use its classes; avoid inline styles in UXML. Scripts find elements by `name`, so keep names when restyling.
 
