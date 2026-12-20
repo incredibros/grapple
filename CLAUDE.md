@@ -11,7 +11,7 @@
 
 ## Owner's decisions
 - Game title is **Dark Delvers** (productName changed Dec 2026). A missed grapple costs nothing.
-- 2026-12: the owner chose Celeste's run model for lateral movement (`PlayerMovement.CelesteRun`, values under Celeste Run in `PlayerData`). The v0.1.87 path stays behind `celesteRun` = off; keep `LateralMovement`'s force code, `FindAcceleration` and the `accels` list unchanged, because swinging still uses them. The earlier momentum system was removed at the owner's request; don't add forces on top without asking.
+- 2026-12: the owner chose Celeste's run model for good (`PlayerMovement.RunMovement`, values under Celeste Run in `PlayerData`). `SwingMovement` is the original force code, used only while swinging. Pulls keep their speed for `pullKeepTime` with no direction held. In the `accels` list only index 2 (Swing) and 4 (Pull, dash trail timing) are used; don't reorder it. The earlier momentum system was removed at the owner's request; don't add forces on top without asking.
 - Rope: approved "tight mode" (no simulation while taut).
 - Tile maps stay as they are (full Grid + HalfGrid). Half-tile conversion was tried and reverted (Dec 2026); don't convert.
 - Owner wants changes applied to the local clone first, and pushed only when they say so. Work goes on `claude/polish-pass-1`, never straight to `main`.

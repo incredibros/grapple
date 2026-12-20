@@ -36,7 +36,7 @@ Controllers are supported.
 ### Movement feel rules
 - **Freeze frames** at the start of a grapple, the start of a pull, and the end of a grapple (a few frames, like Celeste's dash freeze).
 - **Short cooldown** after grappling or pulling before you can do it again.
-- **Celeste's run and air control**, scaled to our top speed. Over top speed, holding that way slows you gently; letting go stops you fast. Swinging keeps its own original feel.
+- **Celeste's run and air control**, scaled to our top speed. Over top speed, holding that way slows you gently; letting go stops you fast, except after a pull, which keeps its speed for a second. Swinging keeps its own original feel.
 - You can **steer slightly** during a pull or reel.
 - The grapple and pull **recharge when you land**, or when you touch a grapple orb.
 

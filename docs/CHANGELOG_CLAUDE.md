@@ -2,6 +2,13 @@
 
 Every change Claude makes, newest first. Each entry: what changed, why, and where.
 
+## 2026-12-20: Celeste movement kept, switch removed, pull keeps its speed (owner's request)
+- Removed the `celesteRun` switch and the old run code (`FindAcceleration`). `LateralMovement` now picks between `RunMovement` (Celeste) and `SwingMovement` (the original force, only for swinging). The original is still in git at v0.1.87.
+- **Pull fix:** for 1 second after a pull (`pullKeepTime`) you keep its speed without holding a direction: it eases down to top speed and stays there. Steering against it brakes as usual, and on the ground you slide to a stop. Before, letting go of the keys killed the pull almost at once.
+- In the `accels` list only Swing, and the Pull curve for the dash trail, are still used.
+- **Measured:** a pull with nothing held travels 7.4 units in 0.76 s (2.0 before the fix, 5.2 in v0.1.87). Holding forward: 7.5. Running, jumping and holding forward during a pull are the same as before this change.
+- `Build/` was rebuilt with this change.
+
 ## 2026-12-20: Celeste's lateral movement (owner's request)
 - Running and air control now use the rule from Celeste's `NormalUpdate`: speed moves toward top speed by a fixed amount each step (`PlayerMovement.CelesteRun`). Going over top speed while holding that way slows you more gently.
 - The numbers are Celeste's, scaled so its top speed of 90 is our `moveSpeed` 9: `runAccel` 100, `runReduce` 40, `airMult` 0.65, `jumpHBoost` 4, `wallJumpForceTime` 8 frames (0.16 s). They are in `PlayerData` under Celeste Run.

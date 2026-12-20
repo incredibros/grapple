@@ -15,8 +15,6 @@ public class PlayerData : ScriptableObject
 	public float velPower;
 
 	[Header("Celeste Run (numbers scaled so Celeste's top speed of 90 = moveSpeed 9)")]
-	[Tooltip("On = Celeste's run and air control. Off = the original v0.1.87 accelerations (the list at the bottom)")]
-	public bool celesteRun = true;
 	[Tooltip("How fast you reach top speed, turn and stop, in speed per second. Celeste: 1000")]
 	public float runAccel = 100f;
 	[Tooltip("How fast you slow down to top speed while over it and holding that way. Celeste: 400")]
@@ -27,6 +25,8 @@ public class PlayerData : ScriptableObject
 	public float jumpHBoost = 4f;
 	[Tooltip("Fixed frames after a wall jump in which you keep moving away from the wall. Celeste: 0.16 s")]
 	public int wallJumpForceTime = 8;
+	[Tooltip("Seconds after a pull in which you keep its speed without holding a direction")]
+	public float pullKeepTime = 1f;
 
 	[Header("Jump")]
 	public float jumpForce;
@@ -143,6 +143,7 @@ public class PlayerData : ScriptableObject
 	public GameObject gunShotEffectPrefab;
 
 	[Header("Accelerations and Decelerations")]
+	[Tooltip("Running uses Celeste Run above. Only Swing, and the Pull curve for the dash trail, are still used here")]
 	public List<AccelInfo> accels;
 }
 
