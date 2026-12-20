@@ -2,6 +2,11 @@
 
 Every change Claude makes, newest first. Each entry: what changed, why, and where.
 
+## 2026-12-20: Ceilings filled in (Game scene)
+- At the owner's request, solid ground above the ceilings, up to 8 cells thick like the floors: 3043 cells. Every other tile is unchanged, and no filled cell is within 16 cells of an object (measured through open air).
+- Left open on purpose: a tower on top of the floating rock near x 60..65, and two small niches next to a passage (x 362..365, y 33..35, and one cell at 365, 57).
+- `FillLevelGaps` has a third pass for ceilings, and skips ground that is already thick enough, because running it twice used to add another 8 rows under every floor. It still suggests 69 cells under floors (near x 276 and x 519..528) that were not approved, so they were not applied.
+
 ## 2026-12-20: Solid-color look for level, objects and player
 - The owner asked for solid colors like the level map picture instead of outlines only. Ground is slate gray with a light edge, spikes red, semi-solids orange, checkpoints green, crystals magenta, orbs blue, springs yellow, breakable platforms gray (red while crumbling), pegs, piton and flinger light gray.
 - All colors are in the new `LevelPalette.cs`. Tiles are drawn by their own tilemaps with the new `DarkDelvers/FlatColor` shader (`Assets/Resources/DarkDelversFlatColor.shader`), so `ChunkManager` still streams them. Edge lines are drawn under the fills, which removes the lines inside the ground where full and half tiles meet. (`WireframeLevel.cs`)

@@ -11,6 +11,8 @@ using UnityEngine.Tilemaps;
 //     closer to the route (objects, spikes, semi-solids) than its underside is, so ceilings are not filled.
 //     It stops LowerClearance cells above anything on a lower route, and never fills within RouteClearance of an object.
 //     Thin slits are then closed, and one or two cell wide teeth and floating pieces are removed.
+//  3. Above ceilings: the same rule with the level turned upside down. Small niches and fill that only stands on top
+//     of a lone rock are left open.
 // Hazard and semi-solid cells are never filled and count as open space, so pits stay pits.
 // Only PlatformTilemap is written, so routes stay the same.
 // Preview first (cyan boxes in the Scene view), then Apply (one Undo step). The scene must be saved afterwards,
@@ -32,7 +34,7 @@ public static class FillLevelGaps
         SceneView.duringSceneGui -= Draw;
         SceneView.duringSceneGui += Draw;
         SceneView.RepaintAll();
-        Debug.Log($"[FillLevelGaps] Preview: {cells.Count} cells would be filled ({pockets} in closed pockets, {cells.Count - pockets} under floors) ({seeds} seed objects). Use Clear Preview to hide.");
+        Debug.Log($"[FillLevelGaps] Preview: {cells.Count} cells would be filled ({pockets} in closed pockets, {cells.Count - pockets - ceilings} under floors, {ceilings} above ceilings) ({seeds} seed objects). Use Clear Preview to hide.");
     }
 
     [MenuItem("Tools/Dark Delvers/Fill Level Gaps/Clear Preview")]
@@ -62,7 +64,7 @@ public static class FillLevelGaps
         if (composite != null) composite.GenerateGeometry();
         EditorSceneManager.MarkSceneDirty(platform.gameObject.scene);
         ClearPreview();
-        Debug.Log($"[FillLevelGaps] Filled {cells.Count} cells ({pockets} pockets, {cells.Count - pockets} under floors) with '{tile.name}' ({seeds} seed objects). Save the scene to keep it; Ctrl+Z undoes.");
+        Debug.Log($"[FillLevelGaps] Filled {cells.Count} cells ({pockets} pockets, {cells.Count - pockets - ceilings} under floors, {ceilings} above ceilings) with '{tile.name}' ({seeds} seed objects). Save the scene to keep it; Ctrl+Z undoes.");
     }
 
     // Under-floor pass tuning (in PlatformTilemap cells).
@@ -72,6 +74,7 @@ public static class FillLevelGaps
     const int SideMargin = 10;      // how much closer to the route a floor's top must be than its underside
     const int LowerRouteRange = 30; // ground whose top is this close to the route counts as a lower floor
     const int MaxSlit = 3;          // gaps up to this wide between filled ground are closed
+    const int MinCeiling = 20;      // smaller pieces above ceilings are niches next to a route: left open
     const int Far = 1000000;
 
     static List<Vector3Int> Compute(Tilemap platform, out int seedCount)
@@ -79,6 +82,7 @@ public static class FillLevelGaps
         platform.CompressBounds();
         BoundsInt b = platform.cellBounds;
         b.yMin -= FloorDepth + LowerClearance + 1; // room for ground under the level's lowest floor
+        b.yMax += FloorDepth + LowerClearance + 1; // and above its highest ceiling
         int w = b.size.x, h = b.size.y;
         Tilemap half = Find("HalfPlatformTilemap", false);
         List<Tilemap> others = new List<Tilemap>();
@@ -129,19 +133,65 @@ public static class FillLevelGaps
         // Pass 2: ground under floors.
         bool[,] fill = UnderFloors(solid, hazard, other, pocket, w, h, objectSeeds);
 
+        // Pass 3: ground above ceilings, on the level turned upside down.
+        bool[,] ground = new bool[w, h];
+        for (int x = 0; x < w; x++)
+            for (int y = 0; y < h; y++)
+                ground[x, y] = solid[x, y] || fill[x, y];
+        List<Vector2Int> flippedSeeds = new List<Vector2Int>();
+        foreach (Vector2Int s in objectSeeds) flippedSeeds.Add(new Vector2Int(s.x, h - 1 - s.y));
+        bool[,] above = Flip(UnderFloors(Flip(ground, w, h), Flip(hazard, w, h), Flip(other, w, h), Flip(pocket, w, h), w, h, flippedSeeds), w, h);
+        DropLooseCeilings(above, ground, w, h);
+
         List<Vector3Int> result = new List<Vector3Int>();
-        pockets = 0;
+        pockets = ceilings = 0;
         for (int x = 0; x < w; x++)
             for (int y = 0; y < h; y++)
             {
-                if (!pocket[x, y] && !fill[x, y]) continue;
+                if (!pocket[x, y] && !fill[x, y] && !above[x, y]) continue;
                 if (pocket[x, y]) pockets++;
+                else if (!fill[x, y]) ceilings++;
                 result.Add(new Vector3Int(b.xMin + x, b.yMin + y, 0));
             }
         return result;
     }
 
-    static int pockets;
+    static int pockets, ceilings;
+
+    static bool[,] Flip(bool[,] cells, int w, int h)
+    {
+        bool[,] flipped = new bool[w, h];
+        for (int x = 0; x < w; x++)
+            for (int y = 0; y < h; y++)
+                flipped[x, h - 1 - y] = cells[x, y];
+        return flipped;
+    }
+
+    // Leave out pieces that are tiny, or that touch no ground on their left or right (a tower on top of a lone rock)
+    static void DropLooseCeilings(bool[,] above, bool[,] ground, int w, int h)
+    {
+        bool[,] seen = new bool[w, h];
+        for (int x = 0; x < w; x++)
+            for (int y = 0; y < h; y++)
+            {
+                if (!above[x, y] || seen[x, y]) continue;
+                List<Vector2Int> piece = new List<Vector2Int> { new Vector2Int(x, y) };
+                seen[x, y] = true;
+                bool held = false;
+                for (int i = 0; i < piece.Count; i++)
+                    foreach (Vector2Int dir in dirs)
+                    {
+                        int nx = piece[i].x + dir.x, ny = piece[i].y + dir.y;
+                        if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+                        if (dir.x != 0 && ground[nx, ny]) held = true;
+                        if (!above[nx, ny] || seen[nx, ny]) continue;
+                        seen[nx, ny] = true;
+                        piece.Add(new Vector2Int(nx, ny));
+                    }
+                if (held && piece.Count >= MinCeiling) continue;
+                foreach (Vector2Int c in piece) above[c.x, c.y] = false;
+            }
+    }
 
     static readonly Vector2Int[] dirs = { Vector2Int.up, Vector2Int.down, Vector2Int.left, Vector2Int.right };
 
@@ -182,6 +232,7 @@ public static class FillLevelGaps
                 int top = y;
                 while (In(x, top) && (solid[x, top] || hazard[x, top])) top++;
                 if (!In(x, top)) continue;
+                if (top - y > FloorDepth) continue;       // thick enough already (also makes the tool safe to run twice)
                 int under = Route(x, y - 1);
                 if (Route(x, top) + SideMargin > under) continue; // a ceiling, or a platform with route on both sides
 
