@@ -248,3 +248,13 @@ Toggle .unity-toggle__checkmark {
     color: rgb(255, 255, 255);
     text-shadow: 0 0 12px rgba(255, 255, 255, 0.9);
 }
+
+/* ---------- Pause > Checkpoints list ---------- */
+.hidden {
+    display: none;
+}
+
+.checkpoint-list {
+    max-height: 520px;
+    margin-bottom: 16px;
+}

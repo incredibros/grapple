@@ -41,6 +41,8 @@ public struct PlayerEvents
     #endregion
 
     #region Death and Respawn
+    // Move the player to a checkpoint without dying (pause menu > Checkpoints). OnRespawn is sent right after
+    public Action<Vector2> OnTeleport;
     public Action OnDeath;
     public Action OnRespawn;
     #endregion

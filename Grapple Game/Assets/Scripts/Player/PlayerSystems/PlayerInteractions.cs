@@ -38,7 +38,12 @@ public class PlayerInteractions : PlayerSystem
             // Check Point
             if (i == 0 && hitCollider != null)
             {
-                player.tempData.LastCheckpoint = hitCollider.transform.position;
+                Vector2 checkpoint = hitCollider.transform.position;
+                player.tempData.LastCheckpoint = checkpoint;
+                if (player.tempData.VisitedCheckpoints == null)
+                    player.tempData.VisitedCheckpoints = new List<Vector2>();
+                if (!player.tempData.VisitedCheckpoints.Contains(checkpoint))
+                    player.tempData.VisitedCheckpoints.Add(checkpoint);
             }
             // Hazard
             else if (i == 1 && hitCollider != null)

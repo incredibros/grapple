@@ -13,6 +13,8 @@ public class GameData
     public string currentLevel;
     public bool hasCheckpoint;
     public Vector2 checkpoint;
+    // Checkpoints reached in currentLevel, in order (pause menu > Checkpoints)
+    public List<Vector2> visitedCheckpoints = new List<Vector2>();
     public int totalDeaths;
     public float gameTimer;
     // IDs of crystals already collected, so they don't come back after reloading (see Crystal.SaveId)

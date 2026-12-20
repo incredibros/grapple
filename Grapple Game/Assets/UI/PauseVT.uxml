@@ -11,7 +11,12 @@
             <ui:Button text="Resume" display-tooltip-when-elided="true" name="Resume" class="buttons" />
             <ui:Button text="Restart" display-tooltip-when-elided="true" name="Restart" class="buttons" />
             <ui:Button text="Options" display-tooltip-when-elided="true" name="Options" class="buttons" />
+            <ui:Button text="Checkpoints" display-tooltip-when-elided="true" name="Checkpoints" class="buttons" />
             <ui:Button text="Main Menu" display-tooltip-when-elided="true" name="MainMenu" class="buttons" />
+        </ui:VisualElement>
+        <ui:VisualElement name="CheckpointPanel" class="menu hidden">
+            <ui:ScrollView name="CheckpointList" class="checkpoint-list" />
+            <ui:Button text="Back" display-tooltip-when-elided="true" name="CheckpointBack" class="buttons" />
         </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

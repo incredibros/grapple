@@ -824,6 +824,28 @@ public class PlayerMovement : PlayerSystem
 		rb.bodyType = RigidbodyType2D.Static;
 	}
 
+	void OnTeleport(Vector2 position)
+	{
+		StopAllCoroutines();
+		if (state.isGrappled)
+			ReleaseGrapple(true);
+		state.isFrozen = false;
+		state.isReeling = false;
+		state.isPulling = false;
+		state.isHanging = false;
+		state.isJumping = false;
+		modifiers.Clear();
+		ResetTimers();
+		grappledObject = null;
+
+		rb.gravityScale = player.data.gravityScale;
+		rb.velocity = Vector2.zero;
+		rb.position = position;
+		transform.position = position;
+		grapples = 1;
+		player.tempData.LastCheckpoint = position;
+	}
+
 	void OnRespawn()
 	{
 		state.isDead = player.tempData.IsDead = false;
@@ -898,6 +920,7 @@ public class PlayerMovement : PlayerSystem
 		player.events.OnChangeAnchorPoint += OnChangeAnchorPoint;
 		player.events.OnDeath += OnDeath;
 		player.events.OnRespawn += OnRespawn;
+		player.events.OnTeleport += OnTeleport;
 		player.events.OnOrbPickUp += OnOrbPickUp;
 		player.events.OnCrystalPickUp += OnCrystalPickUp;
 		player.events.OnSpringActivated += OnSpringActivated;
@@ -917,6 +940,7 @@ public class PlayerMovement : PlayerSystem
 		player.events.OnChangeAnchorPoint -= OnChangeAnchorPoint;
 		player.events.OnDeath -= OnDeath;
 		player.events.OnRespawn -= OnRespawn;
+		player.events.OnTeleport -= OnTeleport;
 		player.events.OnOrbPickUp -= OnOrbPickUp;
 		player.events.OnCrystalPickUp -= OnCrystalPickUp;
 		player.events.OnSpringActivated -= OnSpringActivated;

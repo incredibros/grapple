@@ -85,8 +85,11 @@ public class SaveSystem : MonoBehaviour
             // The checkpoint belongs to a different level (or there is none): start this level from its spawn
             Data.currentLevel = scene;
             Data.hasCheckpoint = false;
+            Data.visitedCheckpoints.Clear();
             return;
         }
+
+        player.tempData.VisitedCheckpoints = new List<Vector2>(Data.visitedCheckpoints);
 
         if (Data.hasCheckpoint)
         {
@@ -114,6 +117,9 @@ public class SaveSystem : MonoBehaviour
         Data.hasCheckpoint = player.tempData.LastCheckpoint.HasValue;
         if (Data.hasCheckpoint)
             Data.checkpoint = player.tempData.LastCheckpoint.Value;
+        Data.visitedCheckpoints = player.tempData.VisitedCheckpoints != null
+            ? new List<Vector2>(player.tempData.VisitedCheckpoints)
+            : new List<Vector2>();
         WriteToFile();
     }
 
@@ -137,6 +143,7 @@ public class SaveSystem : MonoBehaviour
         Data.totalDeaths = 0;
         Data.gameTimer = 0f;
         Data.collectedCrystals.Clear();
+        Data.visitedCheckpoints.Clear();
         WriteToFile();
     }
     #endregion
@@ -179,6 +186,8 @@ public class SaveSystem : MonoBehaviour
             Data = JsonUtility.FromJson<GameData>(jsonString) ?? new GameData();
             if (Data.collectedCrystals == null)
                 Data.collectedCrystals = new List<string>();
+            if (Data.visitedCheckpoints == null)
+                Data.visitedCheckpoints = new List<Vector2>();
             return Data;
         }
         catch (Exception e)
