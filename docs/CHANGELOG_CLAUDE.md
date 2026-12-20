@@ -2,6 +2,16 @@
 
 Every change Claude makes, newest first. Each entry: what changed, why, and where.
 
+## 2026-12-20: Celeste's lateral movement (owner's request)
+- Running and air control now use the rule from Celeste's `NormalUpdate`: speed moves toward top speed by a fixed amount each step (`PlayerMovement.CelesteRun`). Going over top speed while holding that way slows you more gently.
+- The numbers are Celeste's, scaled so its top speed of 90 is our `moveSpeed` 9: `runAccel` 100, `runReduce` 40, `airMult` 0.65, `jumpHBoost` 4, `wallJumpForceTime` 8 frames (0.16 s). They are in `PlayerData` under Celeste Run.
+- Jumps add a small push in the held direction. Wall jumps leave at 13 instead of 9 and keep you moving away from the wall for 0.16 s if you hold a direction.
+- Swinging keeps the original code, because Celeste has no swinging. Jump height, gravity, pull speed and everything else are unchanged.
+- The original v0.1.87 code is still there: turn off `celesteRun` in `PlayerData` to use it. With it off, run, turn, stop, jump and an unsteered pull measured the same as v0.1.87.
+- **Measured** (original, then Celeste): standstill to 8.5: 0.22 s, then 0.10 s. Full stop on the ground: about 0.22 s, then 0.10 s. Time to stop moving forward when turning around in the air: 0.06 s, then 0.16 s. Pull without holding a direction: 5.2 units of travel in 0.76 s, then 2.0. Pull while holding forward: 8.1, then 7.5.
+- The automatic player still finishes the same 9 of 12 stretches between checkpoints; the other 3 were not run again. All 14 springs and 9 breakable platforms work.
+- `Build/` was rebuilt with this change.
+
 ## 2026-12-20: Momentum code removed, movement matches v0.1.87 exactly (owner's request)
 - `LateralMovement`, `FindAcceleration`, gravity and the ground and wall checks in `PlayerMovement.cs` are the same text as in v0.1.87 (`main`), and `PlayerData.asset` is the same file.
 - **Removed:** the momentum modifiers (`MovementModifier.cs` and everything that used it), the swing push (`SwingPump`), the speed boost on letting go of a swing, and their `PlayerData` fields. The switches from the entry below are gone with them.

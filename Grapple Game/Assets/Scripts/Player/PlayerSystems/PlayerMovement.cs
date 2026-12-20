@@ -98,6 +98,7 @@ public class PlayerMovement : PlayerSystem
 		timer.jumpDelay--;
 		timer.grappleReleaseDelay--;
 		timer.grappleCooldown--;
+		timer.wallJumpForce--;
 		timer.grappleJumpWindow--;
 		timer.accelTime += Time.fixedDeltaTime;
 	}
@@ -212,11 +213,42 @@ public class PlayerMovement : PlayerSystem
 
 	void LateralMovement()
 	{
+		// Swinging always uses the original force based code below (Celeste has no swinging)
+		if (player.data.celesteRun && !state.isHanging)
+		{
+			CelesteRun();
+			return;
+		}
+
 		float targetSpeed = moveInput.x * player.data.moveSpeed;
 		float speedDif = targetSpeed - rb.velocity.x;
 		float accelRate = FindAcceleration(Mathf.Abs(targetSpeed) > 0.01f);
 		float movement = Mathf.Pow(Mathf.Abs(speedDif) * accelRate, player.data.velPower) * Mathf.Sign(speedDif);
 		rb.AddForce(movement * Vector2.right);
+	}
+
+	// Celeste's run: speed moves toward the top speed by a fixed amount each step.
+	// Going over top speed while holding that way (after a pull or launch) only slows you gently
+	void CelesteRun()
+	{
+		if (timer.accelTime >= player.data.accels[4].time)
+			state.isPulling = false;
+		if (timer.wallJumpForce < 0)
+			state.isWallJumping = false;
+
+		float moveX = moveInput.x;
+		// Just after a wall jump you keep moving away from the wall, whatever you hold
+		if (state.isWallJumping.x) moveX = 1f;
+		else if (state.isWallJumping.y) moveX = -1f;
+
+		float max = player.data.moveSpeed;
+		float speed = rb.velocity.x;
+		float mult = state.onGround ? 1f : player.data.airMult;
+		bool overSpeed = Mathf.Abs(speed) > max && moveX != 0f && Mathf.Sign(speed) == Mathf.Sign(moveX);
+		float rate = overSpeed ? player.data.runReduce : player.data.runAccel;
+
+		speed = Mathf.MoveTowards(speed, max * moveX, rate * mult * Time.fixedDeltaTime);
+		rb.velocity = new Vector2(speed, rb.velocity.y);
 	}
 
 	float FindAcceleration(bool accel)
@@ -352,6 +384,19 @@ public class PlayerMovement : PlayerSystem
 		state.isJumping = true;
 		state.isWallJumping = new bool2(dir == -1, dir == 1);
 		
+		if (player.data.celesteRun)
+		{
+			if (dir == 0)
+				rb.velocity += moveInput.x * player.data.jumpHBoost * Vector2.right;
+			else
+			{
+				rb.velocity = new Vector2((player.data.moveSpeed + player.data.jumpHBoost) * -dir, rb.velocity.y);
+				// Like Celeste, the direction is only forced if you are holding one
+				timer.wallJumpForce = moveInput.x != 0f ? player.data.wallJumpForceTime : -1;
+				if (moveInput.x == 0f) state.isWallJumping = false;
+			}
+		}
+
 		timer.accelTime = dir != 0 ? 0f : timer.accelTime;
 		state.isPulling = dir != 0 ? false : state.isPulling;
 	}
@@ -890,6 +935,7 @@ public class Timers
 	public int jumpDelay;
 	public int grappleReleaseDelay;
 	public int grappleCooldown;
+	public int wallJumpForce;
 	public int grappleJumpWindow;
 	public float accelTime;
 }
