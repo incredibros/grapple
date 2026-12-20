@@ -44,8 +44,7 @@ public class CrumblingPlatform : MonoBehaviour
             bC.enabled = false;
             transform.GetChild(0).gameObject.SetActive(false);
 
-            if (player != null)
-                player.events.ReleaseGrapplePoint?.Invoke(gameObject);
+            player.events.ReleaseGrapplePoint?.Invoke();
         }
         else if (currentState == State.deactive)
         {

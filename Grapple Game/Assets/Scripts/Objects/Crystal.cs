@@ -20,23 +20,13 @@ public class Crystal : MonoBehaviour
     void Start()
     {
         startingPos = (Vector2) transform.position;
-
-        // Already collected in a previous session
-        if (SaveSystem.Current != null && SaveSystem.Current.IsCrystalCollected(SaveId))
-            Destroy(gameObject);
     }
-
-    // Stable ID for the save file: scene + starting position (crystals don't move in the editor between saves).
-    // If you move a crystal in the editor, old saves will treat it as a new crystal
-    public string SaveId => gameObject.scene.name + ":" + Mathf.RoundToInt(startingPos.x * 10) + "," + Mathf.RoundToInt(startingPos.y * 10);
 
     void Update()
     {
-        // A crystal only counts once you land safely with it (like Celeste strawberries)
-        if (hasCrystal && player.tempData.OnGround && !player.tempData.IsDead)
+        if (hasCrystal && player.tempData.OnGround)
         {
             player.tempData.Crystals++;
-            SaveSystem.Current?.MarkCrystalCollected(SaveId);
             Destroy(gameObject);
         }
     }
@@ -44,7 +34,6 @@ public class Crystal : MonoBehaviour
     #region Event Handler
     public void OnCrystalPickUp(GameObject player)
     {
-        if (hasCrystal) return;
         sP.enabled = true;
         transform.GetChild(0).gameObject.SetActive(false);
         hasCrystal = true;

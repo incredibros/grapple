@@ -26,14 +26,9 @@ public class OverlayMenu : MonoBehaviour
         overlayVE.style.display = DisplayStyle.None;
     }
 
-    int shownCrystals = -1;
-
     void Update()
     {
-        // Only rebuild the text when the number changes (avoids making a new string every frame)
-        if (player.tempData.Crystals == shownCrystals) return;
-        shownCrystals = player.tempData.Crystals;
-        UpdateText(shownCrystals.ToString());
+        UpdateText(player.tempData.Crystals.ToString());
     }
 
     void FindElements()

@@ -232,7 +232,7 @@ public class PlayerAnimation : PlayerSystem
         player.events.OnPointerMove += OnPointerMove;
         player.events.OnChangeAnchorPoint += OnChangeAnchorPoint;
         player.events.OnGrapple += OnGrapple;
-        player.events.OnGrappleRelease += OnGrappleButtonUp;
+        player.events.OnGrappleButtonUp += OnGrappleButtonUp;
         player.events.OnPull += OnPull;
     }
 
@@ -242,7 +242,7 @@ public class PlayerAnimation : PlayerSystem
         player.events.OnPointerMove -= OnPointerMove;
         player.events.OnChangeAnchorPoint -= OnChangeAnchorPoint;
         player.events.OnGrapple -= OnGrapple;
-        player.events.OnGrappleRelease -= OnGrappleButtonUp;
+        player.events.OnGrappleButtonUp -= OnGrappleButtonUp;
         player.events.OnPull -= OnPull;
     }
     #endregion

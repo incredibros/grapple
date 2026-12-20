@@ -9,8 +9,6 @@ public struct PlayerTempData
     // Basically the PlayerEvents but varaibles instead of actions
 
     public Vector2? LastCheckpoint;
-    // Every checkpoint reached in this level, in the order you reached them (for the pause menu's Checkpoints list)
-    public List<Vector2> VisitedCheckpoints;
     public float GameTimer;
     public int TotalDeaths;
 

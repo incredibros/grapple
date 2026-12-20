@@ -34,15 +34,10 @@ public struct PlayerEvents
     public Action OnPull;
     public Action OnPullButtonUp;
     public Action<Vector2, bool> OnChangeAnchorPoint;
-    // Called by objects (e.g. crumbling platforms) that disappear while grappled. Passes the object that disappeared
-    public Action<GameObject> ReleaseGrapplePoint;
-    // Called by PlayerMovement when the grapple is actually let go (after the release delay), not just when the button is lifted
-    public Action OnGrappleRelease;
+    public Action ReleaseGrapplePoint;
     #endregion
 
     #region Death and Respawn
-    // Move the player to a checkpoint without dying (pause menu > Checkpoints). OnRespawn is sent right after
-    public Action<Vector2> OnTeleport;
     public Action OnDeath;
     public Action OnRespawn;
     #endregion
@@ -50,7 +45,6 @@ public struct PlayerEvents
     #region Extras
     public Action<GameObject> OnOrbPickUp;
     public Action<GameObject> OnCrystalPickUp;
-    // Passes the spring object that was touched (it may have a Spring component with direction/force)
-    public Action<GameObject> OnSpringActivated;
+    public Action OnSpringActivated;
     #endregion
 }

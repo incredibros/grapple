@@ -1,4 +1,4 @@
-# Dark Delvers
+# Mount Vulcano
 
 A fast-paced 2d platformer game focused on grappling, momentum, and movement control.
 

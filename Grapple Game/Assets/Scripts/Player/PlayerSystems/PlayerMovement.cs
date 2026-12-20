@@ -25,19 +25,6 @@ public class PlayerMovement : PlayerSystem
 	int grapples;
 	Grappleable grappledObject;
 
-	CrumblingPlatform grappledCrumbling;   // set when grappled to a crumbling platform so we can let go when it breaks
-
-	// Pointer is stored raw so the aim direction is recalculated at the moment you click,
-	// instead of using a direction that was calculated before the player moved
-	Vector2 pointerScreenPos;
-	bool pointerIsDirectional;
-	Camera cam;
-
-	// Momentum modifiers (pull, grapple release, grapple jump). See MovementModifier.cs
-	readonly List<MovementModifier> modifiers = new List<MovementModifier>();
-	Vector2 lastVelocity;
-	bool pendingRelease;   // grapple button was let go during the release delay; release as soon as it ends
-
 	Vector2 pitonStartPos;
 	float pitonZipTimer;
 	float pitonZipDuration;
@@ -52,23 +39,12 @@ public class PlayerMovement : PlayerSystem
 		joint = GetComponent<DistanceJoint2D>();
 	}
 
-	void Start()
-	{
-		cam = Camera.main;
-	}
-
 	void FixedUpdate()
 	{
-		// Recorded even while frozen in a pull, so breakable walls and bounce blocks know the impact speed
-		lastVelocity = rb.velocity;
 		if (state.isDead || state.isFrozen || MainMenu.GameIsPaused) return;
 
 		Timers();
-		UpdateModifiers();
-		if (pendingRelease && timer.grappleReleaseDelay <= 0)
-			ReleaseGrapple();
 		LateralMovement();
-		SwingPump();
 		Gravity();
 	}
 	
@@ -101,8 +77,6 @@ public class PlayerMovement : PlayerSystem
 		timer.lateralBuffer[1]--;
 		timer.jumpDelay--;
 		timer.grappleReleaseDelay--;
-		timer.grappleCooldown--;
-		timer.grappleJumpWindow--;
 		timer.accelTime += Time.fixedDeltaTime;
 	}
 
@@ -124,8 +98,6 @@ public class PlayerMovement : PlayerSystem
 		{
 			timer.jumpDelay = 0;
 			timer.grappleReleaseDelay = 0;
-			timer.grappleCooldown = 0;
-			timer.grappleJumpWindow = 0;
 		}
 		if (times)
 		{
@@ -219,15 +191,6 @@ public class PlayerMovement : PlayerSystem
 		float targetSpeed = moveInput.x * player.data.moveSpeed;
 		float speedDif = targetSpeed - rb.velocity.x;
 		float accelRate = FindAcceleration(Mathf.Abs(targetSpeed) > 0.01f);
-
-		// Momentum: while a modifier is active and you are going faster than your run speed
-		// (and not steering against it), the run acceleration pulls you back down more gently
-		float momentum = MomentumStrength();
-		bool overSpeed = Mathf.Abs(rb.velocity.x) > Mathf.Abs(targetSpeed);
-		bool steeringAgainst = Mathf.Abs(targetSpeed) > 0.01f && Mathf.Sign(targetSpeed) != Mathf.Sign(rb.velocity.x);
-		if (momentum > 0f && overSpeed && !steeringAgainst)
-			accelRate *= 1f - momentum;
-
 		float movement = Mathf.Pow(Mathf.Abs(speedDif) * accelRate, player.data.velPower) * Mathf.Sign(speedDif);
 		rb.AddForce(movement * Vector2.right);
 	}
@@ -250,116 +213,6 @@ public class PlayerMovement : PlayerSystem
 	}
 	#endregion
 
-	#region Momentum Modifiers
-	public void AddModifier(MovementModifier modifier)
-	{
-		// Only one of each kind at a time: a new one replaces the old one
-		modifiers.RemoveAll(m => m.name == modifier.name);
-		modifiers.Add(modifier);
-	}
-
-	void UpdateModifiers()
-	{
-		for (int i = modifiers.Count - 1; i >= 0; i--)
-		{
-			modifiers[i].elapsed += Time.fixedDeltaTime;
-			if (modifiers[i].Finished)
-				modifiers.RemoveAt(i);
-		}
-	}
-
-	float MomentumStrength()
-	{
-		float total = 0f;
-		foreach (MovementModifier m in modifiers)
-			total += m.Current;
-		return Mathf.Clamp01(total);
-	}
-
-	void CancelModifiersOnCollision()
-	{
-		modifiers.RemoveAll(m => m.cancelOnCollision);
-	}
-
-	void OnCollisionEnter2D(Collision2D collision)
-	{
-		if (state.isDead) return;
-		if (HandleBreakableWall(collision)) return;
-		if (HandleBounceBlock(collision)) return;
-
-		if (modifiers.Count == 0) return;
-
-		// Only a head-on hit cancels momentum. Landing while moving sideways keeps it
-		Vector2 velocity = lastVelocity;   // velocity before the physics step resolved this hit
-		if (velocity.sqrMagnitude < 0.0001f) return;
-		Vector2 normal = collision.GetContact(0).normal;
-		if (Vector2.Dot(normal, velocity.normalized) < -player.data.momentumCancelDot)
-			CancelModifiersOnCollision();
-	}
-	#endregion
-
-	#region Bounce Blocks and Breakable Walls
-	bool HandleBreakableWall(Collision2D collision)
-	{
-		BreakableWall wall = collision.collider.GetComponentInParent<BreakableWall>();
-		if (wall == null || wall.IsBroken) return false;
-
-		Vector2 normal = collision.GetContact(0).normal;           // points from the wall to the player
-		float impactSpeed = Vector2.Dot(lastVelocity, -normal);    // speed going into the wall
-		if (impactSpeed < wall.requiredSpeed) return false;
-
-		wall.Break();
-		rb.velocity = lastVelocity * wall.speedKept;                // keep going through the hole
-		return true;
-	}
-
-	bool HandleBounceBlock(Collision2D collision)
-	{
-		BounceBlock block = collision.collider.GetComponentInParent<BounceBlock>();
-		if (block == null) return false;
-
-		Vector2 normal = collision.GetContact(0).normal;
-		float impactSpeed = Vector2.Dot(lastVelocity, -normal);
-		if (impactSpeed < block.minImpactSpeed) return false;
-
-		if (state.isGrappled)
-			ReleaseGrapple(true);
-		if (state.isFrozen || state.isReeling)
-			OnPullButtonUp();
-
-		Vector2 along = (lastVelocity - Vector2.Dot(lastVelocity, normal) * normal) * block.keepAlongFace;
-		rb.velocity = normal * block.force + along;
-
-		state.isJumping = false;
-		state.isWallJumping = false;
-		timer.accelTime = 0f;
-		if (block.refillGrapple && grapples == 0)
-			grapples = 1;
-		if (Mathf.Abs(normal.x) > 0.1f)
-			AddModifier(new MovementModifier("Bounce", 1f, player.data.pullMomentumDuration, player.data.pullMomentumDecay));
-		HitStop.Freeze(block.freeze);
-		return true;
-	}
-	#endregion
-
-	#region Swing
-	void SwingPump()
-	{
-		// Makes swinging feel fluid: holding the direction you are already swinging adds a push along the swing,
-		// strongest at low speed and fading at high speed so it never runs away
-		if (!state.isHanging || Mathf.Abs(moveInput.x) < 0.01f) return;
-
-		Vector2 toAnchor = (grapplePoint - (Vector2) transform.position).normalized;
-		Vector2 tangent = new Vector2(toAnchor.y, -toAnchor.x);           // perpendicular to the rope
-		if (Vector2.Dot(tangent, Vector2.right * moveInput.x) < 0f)
-			tangent = -tangent;
-
-		float speedRatio = rb.velocity.magnitude / Mathf.Max(player.data.moveSpeed, 0.01f);
-		float force = player.data.swingPumpForce * player.data.swingPumpBySpeed.Evaluate(speedRatio);
-		rb.AddForce(tangent * force);
-	}
-	#endregion
-
 	#region Gravity
 	void Gravity()
 	{
@@ -378,32 +231,8 @@ public class PlayerMovement : PlayerSystem
     #region Jump
 	void OnJumpButtonDown()
     {
-		// Grapple jump: pressing jump while swinging lets go with a speed boost
-		if (state.isGrappled && !state.isFrozen && !state.onGround)
-		{
-			ReleaseGrapple(true);
-			ApplyGrappleJump();
-			return;
-		}
-		// Pressing jump just after letting go still counts
-		if (timer.grappleJumpWindow > 0 && !state.onGround && timer.coyote <= 0)
-		{
-			timer.grappleJumpWindow = 0;
-			ApplyGrappleJump();
-			return;
-		}
-
         timer.jumpBuffer = player.data.jumpBufferTime;
     }
-
-	void ApplyGrappleJump()
-	{
-		Vector2 v = rb.velocity * (1f + player.data.grappleJumpBoost);
-		v.y = Mathf.Max(v.y, 0f) + player.data.grappleJumpLift;
-		rb.velocity = v;
-		state.isJumping = true;
-		AddModifier(new MovementModifier("GrappleJump", 1f, player.data.pullMomentumDuration, player.data.pullMomentumDecay));
-	}
 
 	void OnJumpInput()
 	{
@@ -442,35 +271,26 @@ public class PlayerMovement : PlayerSystem
 	#region Grapple
 	void OnPointerMove(Vector2 pos, bool directional)
 	{
-		if (directional && pos.sqrMagnitude < 0.01f) return;
-		pointerScreenPos = pos;
-		pointerIsDirectional = directional;
-		UpdateAimDirection();
-	}
-
-	void UpdateAimDirection()
-	{
-		if (pointerIsDirectional)
+		if (pos != null)
 		{
-			if (pointerScreenPos.sqrMagnitude >= 0.01f)
-				mouseDirection = pointerScreenPos.normalized;
-			return;
+			if (directional)
+			{
+				if (pos.sqrMagnitude < 0.01f) return;
+				mouseDirection = pos.normalized;
+			}
+			else
+			{
+				Vector2 mousePos = Camera.main.ScreenToWorldPoint(pos);
+				mouseDirection = (mousePos - (Vector2) transform.position).normalized;
+			}
 		}
-		if (cam == null) cam = Camera.main;
-		if (cam == null) return;
-		Vector2 mousePos = cam.ScreenToWorldPoint(pointerScreenPos);
-		Vector2 dir = mousePos - (Vector2) transform.position;
-		if (dir.sqrMagnitude > 0.0001f)
-			mouseDirection = dir.normalized;
 	}
 
 	void OnGrappleButtonDown()
 	{
-		if (grapples == 0 || timer.grappleCooldown > 0 || state.isGrappled || state.isFrozen)
+		if (grapples == 0)
 			return;
-
-		// Recalculate aim now: the mouse may not have moved while the player did
-		UpdateAimDirection();
+		grapples--;
 		
 		Vector2 nudge = mouseDirection * -0.01f;
 		RaycastHit2D[] hits = Physics2D.RaycastAll(transform.position, mouseDirection, player.data.grappleRange, player.data.grappleLayers);
@@ -480,21 +300,11 @@ public class PlayerMovement : PlayerSystem
 		grappledObject = null;
 		for (int i = 0; i < hits.Length; i++)
 		{
-			// Ignore anything we start inside of (distance 0) so we don't hook onto a wall we are touching from inside
-			if (hits[i].distance <= 0f) continue;
-
-			Grappleable candidate = hits[i].collider.GetComponent<Grappleable>();
-			if (candidate == null) candidate = hits[i].collider.GetComponentInParent<Grappleable>();
-			if (candidate == null) continue;   // on a grapple layer but not set up as grappleable
+			grappledObject = hits[i].collider.transform.GetComponent<Grappleable>();
 			
-			if (candidate.type == GrappleableTypes.SemiSolid && mouseDirection.y >= 0)
+			if (grappledObject.type == GrappleableTypes.SemiSolid && mouseDirection.y >= 0)
 				continue;
-
-			// Non grappleable surfaces block the grapple instead of being hooked
-			if (candidate.type == GrappleableTypes.NonGrappleable || candidate.type == GrappleableTypes.None)
-				break;
 			
-			grappledObject = candidate;
 			hitIndex = i;
 			hitPoint = hits[i].point;
 			break;
@@ -545,23 +355,14 @@ public class PlayerMovement : PlayerSystem
 		if (grappledObject == null)
 		{
 			// Shoot grapple and retract
-			if (!player.data.keepGrappleOnMiss)
-				grapples--;
-			timer.grappleCooldown = player.data.grappleCooldownTime;
 			return;
 		}
-		grapples--;
 
-		grappledCrumbling = null;
 		if (grappledObject.type == GrappleableTypes.CrumblingPlatform)
 		{
 			CrumblingPlatform crumblingPlatform = hits[hitIndex].collider.GetComponentInParent<CrumblingPlatform>();
-			if (crumblingPlatform != null)
-			{
-				crumblingPlatform.player = player;
-				crumblingPlatform.ActivateCrumbling();
-				grappledCrumbling = crumblingPlatform;
-			}
+			crumblingPlatform.player = player;
+			crumblingPlatform.ActivateCrumbling();
 		}
 		
 		if (grappledObject.clampGrapple)
@@ -571,16 +372,13 @@ public class PlayerMovement : PlayerSystem
 			Vector2 max = grappledObject.maxGrappleBounds;
 			hitPoint = new Vector2(
 				Mathf.Clamp(hitPoint.x, center.x + min.x, center.x + max.x),
-				Mathf.Clamp(hitPoint.y, center.y + min.y, center.y + max.y)
+				Mathf.Clamp(hitPoint.y, center.y + min.y, center.y + min.y)
 			);
 		}
 
 		state.isGrappled = true;
-		pendingRelease = false;
 		joint.enabled = true;
 		timer.grappleReleaseDelay = player.data.releaseDelayTime;
-		timer.grappleCooldown = player.data.grappleCooldownTime;
-		HitStop.Freeze(player.data.grappleStartFreeze);
 
 		joint.connectedAnchor = grapplePoint = nudge + hitPoint;
 		joint.distance = grappleRadius = Vector2.Distance(transform.position, grapplePoint);
@@ -603,50 +401,12 @@ public class PlayerMovement : PlayerSystem
 
 	void OnGrappleButtonUp()
 	{
-		if (!state.isGrappled) return;
-
-		// Released too early: remember it and release when the delay ends (see FixedUpdate).
-		// Before, the rope was detached here but the joint stayed on, which made the player go crazy
-		if (timer.grappleReleaseDelay > 0)
-		{
-			pendingRelease = true;
-			return;
-		}
-		ReleaseGrapple();
-	}
-
-	void ReleaseGrapple(bool fromJump = false)
-	{
-		pendingRelease = false;
-		if (!state.isGrappled) return;
-
-		bool wasSwinging = state.isHanging;
-
+		if (timer.grappleReleaseDelay > 0) return;
+			
 		grappledObject = null;
-		grappledCrumbling = null;
 		state.isGrappled = false;
 		state.isHanging = false;
 		joint.enabled = false;
-		timer.grappleCooldown = player.data.grappleCooldownTime;
-		timer.grappleJumpWindow = fromJump ? 0 : player.data.grappleJumpWindow;
-
-		// Letting go of a swing keeps (and slightly boosts) your speed for a moment
-		if (wasSwinging && !fromJump)
-		{
-			rb.velocity *= 1f + player.data.grappleReleaseBoost;
-			AddModifier(new MovementModifier("GrappleRelease", 1f, player.data.grappleReleaseMomentumDuration, player.data.grappleReleaseMomentumDecay));
-		}
-		if (wasSwinging)
-			HitStop.Freeze(player.data.grappleEndFreeze);
-
-		player.events.OnGrappleRelease?.Invoke();
-	}
-
-	// A grappled object (like a crumbling platform) disappeared
-	void OnReleaseGrapplePoint(GameObject obj)
-	{
-		if (!state.isGrappled || grappledCrumbling == null || grappledCrumbling.gameObject != obj) return;
-		ReleaseGrapple();
 	}
 
 	void OnChangeAnchorPoint(Vector2 point, bool shorten)
@@ -660,7 +420,6 @@ public class PlayerMovement : PlayerSystem
 	#region Pull/Reel
 	void OnPullButtonDown()
 	{
-		if (state.isFrozen) return;
 		if (!state.isGrappled)
 		{
 			player.events.OnGrappleButtonDown?.Invoke();
@@ -672,9 +431,8 @@ public class PlayerMovement : PlayerSystem
 		state.isWallJumping = false;
 		timer.accelTime = 0f;
 		timer.grappleReleaseDelay = 0;
-		pendingRelease = false;
 
-		HitStop.Freeze(player.data.pullStartFreeze);
+		
 		
 		if (grappledObject.pullType == PullTypes.Boost)
 		{
@@ -723,37 +481,30 @@ public class PlayerMovement : PlayerSystem
 			
 			while (freezeTimer < player.data.pullFreezeDuration)
 			{
-				rb.velocity = startingVelocity * player.data.pullFreezeVelocity.Evaluate(freezeTimer / player.data.pullFreezeDuration)
-					+ PullSteer(startingVelocity);
-				freezeTimer += Time.fixedDeltaTime;
-				yield return new WaitForFixedUpdate();
+				rb.velocity = startingVelocity * player.data.pullFreezeVelocity.Evaluate(freezeTimer / player.data.pullFreezeDuration);
+				freezeTimer += Time.deltaTime;
+				yield return null;
 			}
 
-			rb.velocity = startingVelocity + PullSteer(startingVelocity);
-			// Keep the pull's speed for a while (fading exponentially) unless you hit something
-			AddModifier(new MovementModifier("Pull", 1f, player.data.pullMomentumDuration, player.data.pullMomentumDecay));
-			timer.grappleCooldown = player.data.grappleCooldownTime;
+			rb.velocity = startingVelocity;
 		}
 		else if (grappledObject.pullType == PullTypes.Reel)
 		{
 			Vector2 startingVelocity = rb.velocity;
 			float distance = Vector2.Distance(transform.position, grapplePoint);
-			while (distance > Mathf.Max(rb.velocity.magnitude * Time.fixedDeltaTime, 0.05f) && freezeTimer < player.data.maxReelTime)
+			while (distance > rb.velocity.magnitude * Time.deltaTime)
 			{
 				Vector2 reelVelocity = (grapplePoint - (Vector2) transform.position).normalized * player.data.reelSpeed;
 				if (freezeTimer <= player.data.reelVelocityChangeDuration)
 					rb.velocity = Vector2.Lerp(startingVelocity, reelVelocity, player.data.reelVelocityChangeLerp.Evaluate(freezeTimer / player.data.reelVelocityChangeDuration));
 				else
 					rb.velocity = reelVelocity;
-				rb.velocity += PullSteer(reelVelocity);
 				distance = Vector2.Distance(transform.position, grapplePoint);
-				freezeTimer += Time.fixedDeltaTime;
-				yield return new WaitForFixedUpdate();
+				freezeTimer += Time.deltaTime;
+				yield return null;
 			}
 
-			// Snap to the point only if we actually reached it (not if the reel timed out against a wall)
-			if (distance <= 0.5f)
-				rb.position = grapplePoint;
+			transform.position = grapplePoint;
 
 			if (grappledObject.boostDirection == Vector2.zero)
 			{
@@ -765,12 +516,12 @@ public class PlayerMovement : PlayerSystem
 					freezeTimer += Time.deltaTime;
 					yield return null;
 				}
+
+				grapples++;
+				state.isReeling = false;
 			}
 			else
-			{
 				rb.velocity = grappledObject.boostDirection * player.data.flingerLaunchForce;
-				AddModifier(new MovementModifier("Pull", 1f, player.data.pullMomentumDuration, player.data.pullMomentumDecay));
-			}
 
 			grapples++;
 			state.isReeling = false;
@@ -780,32 +531,18 @@ public class PlayerMovement : PlayerSystem
 		state.isFrozen = false;
 	}
 
-	// Lets you nudge yourself sideways during a pull or reel. Only the part of your input that is
-	// perpendicular to the pull direction is used, so you can't speed up or cancel the pull with it
-	Vector2 PullSteer(Vector2 pullVelocity)
-	{
-		if (moveInput.sqrMagnitude < 0.01f || pullVelocity.sqrMagnitude < 0.0001f) return Vector2.zero;
-		Vector2 dir = pullVelocity.normalized;
-		Vector2 input = moveInput.normalized;
-		Vector2 perpendicular = input - Vector2.Dot(input, dir) * dir;
-		return perpendicular * player.data.pullSteerSpeed;
-	}
-
 	void OnPullButtonUp()
 	{
-		if (!state.isFrozen && !state.isReeling) return;
 		StopAllCoroutines();
 		state.isReeling = false;
 		state.isFrozen = false;
 		grappledObject = null;
-		rb.gravityScale = player.data.gravityScale;
 	}
 	#endregion
 
 	#region Death
 	void OnDeath()
 	{
-		if (state.isDead) return;   // hazards fire every frame you touch them; only count one death
 		state.isDead = player.tempData.IsDead = true;
 
 		ResetTimers();
@@ -813,37 +550,14 @@ public class PlayerMovement : PlayerSystem
 
 		StopAllCoroutines();
 
-		modifiers.Clear();
 		if (state.isGrappled)
 		{
-			ReleaseGrapple(true);
+			OnGrappleButtonUp();
 		}
 
 		player.tempData.TotalDeaths++;
 
 		rb.bodyType = RigidbodyType2D.Static;
-	}
-
-	void OnTeleport(Vector2 position)
-	{
-		StopAllCoroutines();
-		if (state.isGrappled)
-			ReleaseGrapple(true);
-		state.isFrozen = false;
-		state.isReeling = false;
-		state.isPulling = false;
-		state.isHanging = false;
-		state.isJumping = false;
-		modifiers.Clear();
-		ResetTimers();
-		grappledObject = null;
-
-		rb.gravityScale = player.data.gravityScale;
-		rb.velocity = Vector2.zero;
-		rb.position = position;
-		transform.position = position;
-		grapples = 1;
-		player.tempData.LastCheckpoint = position;
 	}
 
 	void OnRespawn()
@@ -872,39 +586,14 @@ public class PlayerMovement : PlayerSystem
 	#endregion
 
 	#region Spring
-	void OnSpringActivated(GameObject springObject)
+	void OnSpringActivated()
 	{
-		Spring spring = springObject != null ? springObject.GetComponentInParent<Spring>() : null;
-		if (spring != null && !spring.TryFire()) return;
-
-		if (state.isGrappled)
-			ReleaseGrapple(true);
-
 		state.isHanging = false;
 		state.isJumping = false;
 		state.isWallJumping = false;
 		state.isPulling = false;
 		timer.accelTime = 0f;
-
-		if (spring == null)
-		{
-			// Old behaviour: straight up
-			rb.velocity = new Vector2(rb.velocity.x, player.data.springForce);
-			if (grapples == 0)
-				grapples = 1;	// floor springs give the grapple back, like landing
-			return;
-		}
-
-		Vector2 dir = spring.Direction;
-		float force = spring.force > 0f ? spring.force : player.data.springForce;
-		Vector2 kept = spring.keepPerpendicularSpeed ? rb.velocity - Vector2.Dot(rb.velocity, dir) * dir : Vector2.zero;
-		rb.velocity = dir * force + kept;
-
-		if (spring.refillGrapple && grapples == 0)
-			grapples = 1;
-		// Sideways springs need momentum or run deceleration kills the launch instantly
-		if (Mathf.Abs(dir.x) > 0.1f)
-			AddModifier(new MovementModifier("Spring", 1f, player.data.pullMomentumDuration, player.data.pullMomentumDecay));
+		rb.velocity = new Vector2(rb.velocity.x, player.data.springForce);
 	}
 	#endregion
 
@@ -922,11 +611,9 @@ public class PlayerMovement : PlayerSystem
 		player.events.OnChangeAnchorPoint += OnChangeAnchorPoint;
 		player.events.OnDeath += OnDeath;
 		player.events.OnRespawn += OnRespawn;
-		player.events.OnTeleport += OnTeleport;
 		player.events.OnOrbPickUp += OnOrbPickUp;
 		player.events.OnCrystalPickUp += OnCrystalPickUp;
 		player.events.OnSpringActivated += OnSpringActivated;
-		player.events.ReleaseGrapplePoint += OnReleaseGrapplePoint;
     }
 
     void OnDisable()
@@ -942,11 +629,9 @@ public class PlayerMovement : PlayerSystem
 		player.events.OnChangeAnchorPoint -= OnChangeAnchorPoint;
 		player.events.OnDeath -= OnDeath;
 		player.events.OnRespawn -= OnRespawn;
-		player.events.OnTeleport -= OnTeleport;
 		player.events.OnOrbPickUp -= OnOrbPickUp;
 		player.events.OnCrystalPickUp -= OnCrystalPickUp;
 		player.events.OnSpringActivated -= OnSpringActivated;
-		player.events.ReleaseGrapplePoint -= OnReleaseGrapplePoint;
     }
 	#endregion
 }
@@ -978,7 +663,5 @@ public class Timers
 	public int2 lateralBuffer;
 	public int jumpDelay;
 	public int grappleReleaseDelay;
-	public int grappleCooldown;
-	public int grappleJumpWindow;
 	public float accelTime;
 }

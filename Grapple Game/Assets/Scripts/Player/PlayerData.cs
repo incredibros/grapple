@@ -61,45 +61,6 @@ public class PlayerData : ScriptableObject
 	public AnimationCurve reelVelocityChangeLerp;
 	[Space(5)]
 	public int releaseDelayTime;
-	[Tooltip("Fixed frames after a grapple or pull before you can grapple or pull again")]
-	public int grappleCooldownTime = 6;
-	[Tooltip("If true, a grapple that misses does not use up your grapple charge")]
-	public bool keepGrappleOnMiss = true;
-
-	[Header("Freeze Frames (seconds, real time)")]
-	public float grappleStartFreeze = 0.033f;
-	public float grappleEndFreeze = 0.017f;
-	public float pullStartFreeze = 0.05f;
-
-	[Header("Momentum Modifiers")]
-	[Tooltip("How long the pull momentum lasts unless you hit something")]
-	public float pullMomentumDuration = 2f;
-	[Tooltip("Exponential decay rate of the pull momentum. Higher = fades faster")]
-	public float pullMomentumDecay = 2.5f;
-	[Tooltip("Speed multiplier added when letting go of a swing at speed")]
-	public float grappleReleaseBoost = 0.1f;
-	public float grappleReleaseMomentumDuration = 0.6f;
-	public float grappleReleaseMomentumDecay = 4f;
-	[Tooltip("Extra speed multiplier when you press jump to let go of the grapple")]
-	public float grappleJumpBoost = 0.2f;
-	[Tooltip("Upward velocity added by a grapple jump")]
-	public float grappleJumpLift = 4f;
-	[Tooltip("Fixed frames after letting go in which a jump still counts as a grapple jump")]
-	public int grappleJumpWindow = 6;
-	[Tooltip("Collisions whose normal faces against your velocity by more than this (0..1) cancel momentum")]
-	public float momentumCancelDot = 0.5f;
-
-	[Header("Swing Feel")]
-	[Tooltip("Extra push along the swing direction when holding the way you are swinging")]
-	public float swingPumpForce = 6f;
-	[Tooltip("Swing pump is scaled by this curve over how fast you swing relative to moveSpeed (0..2)")]
-	public AnimationCurve swingPumpBySpeed = AnimationCurve.Linear(0f, 1f, 2f, 0.3f);
-
-	[Header("Steering During Pull/Reel")]
-	[Tooltip("How much you can steer sideways while being pulled or reeled")]
-	public float pullSteerSpeed = 3f;
-	[Tooltip("Max seconds a reel can last before it gives up (stops getting stuck on walls)")]
-	public float maxReelTime = 2f;
 	[Space(5)]
 	public LayerMask grappleLayers;
 	public LayerMask nonGrappleLayer;

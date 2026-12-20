@@ -58,7 +58,7 @@ public class PlayerRope : PlayerSystem
 
     void DetachRope()
     {
-        if (rope == null || detached)
+        if (rope == null)
             return;
 
         rope.points[^1].isLocked = false;
@@ -78,7 +78,7 @@ public class PlayerRope : PlayerSystem
     void OnEnable()
     {
         player.events.OnGrapple += CreateNewRope;
-        player.events.OnGrappleRelease += DetachRope;
+        player.events.OnGrappleButtonUp += DetachRope;
         player.events.OnPull += DetachRope;
         player.events.OnDeath += DetachRope;
     }
@@ -86,7 +86,7 @@ public class PlayerRope : PlayerSystem
     void OnDisable()
     {
         player.events.OnGrapple -= CreateNewRope;
-        player.events.OnGrappleRelease -= DetachRope;
+        player.events.OnGrappleButtonUp -= DetachRope;
         player.events.OnPull -= DetachRope;
         player.events.OnDeath -= DetachRope;
     }
