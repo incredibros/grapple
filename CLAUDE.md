@@ -71,5 +71,10 @@
 ## Verifying code without the Editor
 - In a Linux container you can type-check scripts with the .NET SDK against the `UnityEngine.Modules` 2021.3.33 NuGet package plus small stubs for Input System, Unity.Mathematics and NaughtyAttributes (exclude `Editor/`, `UI/UGUI/`, `Tiles/TileSnapper.cs`). This catches compile errors only; feel and scene wiring still need Play Mode on the owner's PC.
 
+## Web build
+- The web build lives in the repo root: `Build/Grapple-Collab.*` and `index.html`. The file names come from the output folder's name, so build to a folder called `Grapple-Collab` outside the repo, then copy `Build/` and `index.html` over. Scenes: MainMenu and Game.
+- To test it, use a local server that speaks HTTP/1.1. Python's plain `http.server` sometimes cut the big files short, and the game then hangs on the loading bar.
+- A build can mark `ProjectSettings.asset` as changed with no real difference. Leave that out of commits.
+
 ## Open questions / not done yet
 - See "Next steps" in `docs/CHANGELOG_CLAUDE.md`.

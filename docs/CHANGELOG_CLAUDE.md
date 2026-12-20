@@ -2,6 +2,10 @@
 
 Every change Claude makes, newest first. Each entry: what changed, why, and where.
 
+## 2026-12-20: New web build
+- `Build/` and `index.html` in the repo root are replaced with a WebGL build of this version.
+- Tested in a browser from a local server: the title screen, New Game, No, Yes and Esc in the question box, pausing, Continue after reloading the page, and that Yes erases the progress. Frame rate was not measured in the web build.
+
 ## 2026-12-20: Menu fixes found while testing the web build
 - **Fixed:** going back to the title screen before the first checkpoint did not save, so Continue was missing. The pause menu now saves before it leaves. (`PauseMenu.cs`)
 - **Fixed:** Esc in the "Erase your progress?" box also opened the options. (`MainMenu.CloseConfirm`, `SettingsMenu.OnMenuDown`)
