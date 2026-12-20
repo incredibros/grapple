@@ -2,23 +2,22 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Tilemaps;
 
-// The wireframe look (like early Tethergeist): after each scene loads, every tilemap that has a CompositeCollider2D
-// is drawn as glowing outlines of its collider shape, its tile art is hidden, and the camera background goes dark.
+// The flat look: after each scene loads, every tilemap that has a CompositeCollider2D is drawn in one solid color
+// (its own tiles with the FlatColor material, so ChunkManager can stream them in and out), with a light edge line
+// around its collider shape. The edges are drawn underneath all the fills, so only the outside half shows and there
+// are no lines inside the ground where full and half tiles meet. The camera background goes dark.
 // Semi-solid tilemaps are drawn as strips of one fixed height along the top of each run of tiles, so full-size and
-// half-size semi-solids look the same (their colliders are only 1 px tall, which drew as a single line).
-// Nothing in the scene is changed on disk; turn it off by setting Enabled = false.
-// Colors: platforms white, semi-solids dimmer white, hazards red. Values above 1 glow with Bloom (see GlowSetup).
+// half-size semi-solids look the same.
+// Nothing in the scene is changed on disk; turn it off by setting Enabled = false. Colors are in LevelPalette.
 // Objects (checkpoints, springs, orbs, the player...) are handled by WireframeObjects.
 public class WireframeLevel : MonoBehaviour
 {
     public static bool Enabled = true;
 
     public static float lineWidth = 0.06f;
+    public static float groundEdgeWidth = 0.12f;  // half of it is hidden under the fill
     public static float semiSolidHeight = 0.2f;   // world units, same for full and half semi-solids and crumbling platforms
-    public static Color platformColor = new Color(1.6f, 1.6f, 1.6f, 1f);
-    public static Color semiSolidColor = new Color(1f, 1f, 1f, 0.6f);
-    public static Color hazardColor = new Color(2f, 0.35f, 0.4f, 1f);
-    public static Color backgroundColor = new Color(0.03f, 0.03f, 0.05f, 1f);
+    const int edgeOrder = -2;                     // below the rope (-1) and the tiles (0)
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
     static void Register()
@@ -55,31 +54,32 @@ public class WireframeLevel : MonoBehaviour
             if (layer == semiSolidLayer)
             {
                 BuildSemiSolidStrips(tr.GetComponent<Tilemap>(), holder.transform, material, tr);
-                tr.enabled = false;
+                tr.enabled = false;   // hide the tile art; colliders are untouched
                 continue;
             }
 
-            if (composite.pathCount == 0) composite.GenerateGeometry();
-            if (composite.pathCount == 0) continue;
+            Color fill = layer == hazardLayer ? LevelPalette.hazard : LevelPalette.ground;
+            Color edge = layer == hazardLayer ? LevelPalette.Edge(fill) : LevelPalette.groundEdge;
+            tr.sharedMaterial = FlatMaterial(fill);
 
-            Color color = layer == hazardLayer ? hazardColor : platformColor;
+            if (composite.pathCount == 0) composite.GenerateGeometry();
 
             for (int p = 0; p < composite.pathCount; p++)
             {
                 Vector2[] points = new Vector2[composite.GetPathPointCount(p)];
                 composite.GetPath(p, points);
                 if (points.Length < 2) continue;
-                MakeLine("Path " + p, holder.transform, points, true, color, material, tr);
+                LineRenderer line = MakeLine("Path " + p, holder.transform, points, true, edge, material, tr);
+                line.widthMultiplier = groundEdgeWidth;
+                line.sortingOrder = edgeOrder;
             }
-
-            tr.enabled = false;   // hide the tile art; colliders are untouched
         }
 
         Camera cam = Camera.main;
         if (cam != null)
         {
             cam.clearFlags = CameraClearFlags.SolidColor;
-            cam.backgroundColor = backgroundColor;
+            cam.backgroundColor = LevelPalette.background;
         }
     }
 
@@ -111,7 +111,9 @@ public class WireframeLevel : MonoBehaviour
                     new Vector2(left.x, top), new Vector2(right, top),
                     new Vector2(right, top - h), new Vector2(left.x, top - h)
                 };
-                MakeLine("Strip " + count++, parent, rect, true, semiSolidColor, material, sortFrom);
+                MakeLine("Strip " + count, parent, rect, true, LevelPalette.Edge(LevelPalette.semiSolid), material, sortFrom)
+                    .sortingOrder = edgeOrder;
+                SetColor(MakeFill("Strip fill " + count++, parent, rect, sortFrom), LevelPalette.semiSolid);
             }
         }
     }
@@ -139,6 +141,62 @@ public class WireframeLevel : MonoBehaviour
         for (int i = 0; i < points.Length; i++)
             lr.SetPosition(i, points[i]);
         return lr;
+    }
+
+    // A filled shape: points in order around it, all visible from the first one (any convex shape works)
+    public static MeshRenderer MakeFill(string name, Transform parent, Vector2[] points, Renderer sortFrom)
+    {
+        Vector3[] vertices = new Vector3[points.Length];
+        Color[] colors = new Color[points.Length];
+        int[] triangles = new int[(points.Length - 2) * 3];
+        for (int i = 0; i < points.Length; i++)
+        {
+            vertices[i] = points[i];
+            colors[i] = Color.white;
+        }
+        for (int i = 0; i < points.Length - 2; i++)
+        {
+            triangles[i * 3] = 0;
+            triangles[i * 3 + 1] = i + 1;
+            triangles[i * 3 + 2] = i + 2;
+        }
+        Mesh mesh = new Mesh { name = name, vertices = vertices, colors = colors, uv = new Vector2[points.Length], triangles = triangles };
+        mesh.RecalculateBounds();
+
+        GameObject fill = new GameObject(name);
+        fill.transform.SetParent(parent, false);
+        fill.AddComponent<MeshFilter>().sharedMesh = mesh;
+        MeshRenderer mr = fill.AddComponent<MeshRenderer>();
+        mr.sharedMaterial = FlatMaterial(Color.white);
+        mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        mr.receiveShadows = false;
+        if (sortFrom != null)
+        {
+            mr.sortingLayerID = sortFrom.sortingLayerID;
+            mr.sortingOrder = sortFrom.sortingOrder;
+        }
+        return mr;
+    }
+
+    static MaterialPropertyBlock block;
+
+    public static void SetColor(MeshRenderer fill, Color color)
+    {
+        if (block == null) block = new MaterialPropertyBlock();
+        block.SetColor("_Color", color);
+        fill.SetPropertyBlock(block);
+    }
+
+    static readonly Dictionary<Color, Material> flatMaterials = new Dictionary<Color, Material>();
+
+    static Material FlatMaterial(Color color)
+    {
+        if (flatMaterials.TryGetValue(color, out Material m) && m != null) return m;
+        Shader shader = Resources.Load<Shader>("DarkDelversFlatColor");
+        if (shader == null) shader = Shader.Find("Sprites/Default");
+        m = new Material(shader) { color = color };
+        flatMaterials[color] = m;
+        return m;
     }
 
     // Reuse the rope's material (already known to render in this project), else a built-in sprite shader

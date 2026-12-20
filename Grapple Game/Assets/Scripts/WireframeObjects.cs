@@ -1,21 +1,28 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// Wireframe look for objects: checkpoints, springs, orbs, crystals, crumbling platforms, pegs, pitons, flingers,
+// Flat look for objects: checkpoints, springs, orbs, crystals, crumbling platforms, pegs, pitons, flingers,
 // the player and the gun's aim line. Called by WireframeLevel after a level loads.
-// Each sprite gets glowing outlines in a shape that fits what it is, and its sprite is hidden with
-// forceRenderingOff (so scripts that turn sprites on/off or recolor them still work: the outline follows them).
+// Each sprite gets a solid shape with a lighter edge that fits what it is, and its sprite is hidden with
+// forceRenderingOff (so scripts that turn sprites on/off or recolor them still work: the shape follows them).
 public class WireframeObjects : MonoBehaviour
 {
     enum Shape { Rect, Circle, Diamond, TopStrip, Ring, CrossCircle, PlayerBody, AimLine, Hidden }
 
     SpriteRenderer sr;
     readonly List<LineRenderer> lines = new List<LineRenderer>();
-    bool fixedColor;
-    Color baseColor;
+    readonly List<Color> lineColors = new List<Color>();
+    readonly List<MeshRenderer> fills = new List<MeshRenderer>();
+    readonly List<Color> fillColors = new List<Color>();
+    bool fixedColor;           // ignore the sprite's tint (player, aim line, dash trail)
+    float alpha = 1f;
+    Color startTint;           // the sprite's normal color; any other tint is a state (used orb, crumbling platform...)
+    Color shownTint;
+    bool shown, drawnOnce;
 
-    public static float glow = 1.5f;
     public static float maxObjectSize = 6f;
+
+    static WireframeObjects playerBody;
 
     public static void Apply()
     {
@@ -24,7 +31,7 @@ public class WireframeObjects : MonoBehaviour
         {
             if (sr.GetComponent<WireframeObjects>() != null) continue;
             // Don't skip children of a Tilemap: every placed prefab is a child of Grid/ExtraTilemap
-            if (sr.GetComponentInParent<Ghost>() != null) continue;      // outlined by OutlineGhost when it spawns
+            if (sr.GetComponentInParent<Ghost>() != null) continue;      // filled by OutlineGhost when it spawns
             if (sr.color.a <= 0.01f) continue;                           // invisible holders (e.g. the spring root)
             if (sr.sprite == null) continue;
             if (sr.bounds.size.magnitude > maxObjectSize) continue;      // big background art stays as it is
@@ -35,25 +42,20 @@ public class WireframeObjects : MonoBehaviour
         }
     }
 
-    static WireframeObjects playerBody;
-
-    // The dash trail: a copy of the player's outline that fades with the ghost's sprite color
+    // The dash trail: the player's shape in one solid color that fades with the ghost's sprite color
     public static void OutlineGhost(SpriteRenderer ghost)
     {
         if (!WireframeLevel.Enabled || playerBody == null || ghost == null) return;
         WireframeObjects w = ghost.gameObject.AddComponent<WireframeObjects>();
         w.sr = ghost;
-        Transform body = playerBody.transform;
-        foreach (LineRenderer source in playerBody.lines)
-        {
-            Vector2[] points = new Vector2[source.positionCount];
-            for (int i = 0; i < points.Length; i++)
-                points[i] = body.parent.InverseTransformPoint(body.TransformPoint(source.GetPosition(i)));
-            w.Add(points, source.loop, source.sharedMaterial).widthMultiplier = source.widthMultiplier;
-        }
+        w.fixedColor = true;
+        w.alpha = LevelPalette.dashTrailAlpha;
+        w.AddFill(Silhouette(playerBody.bodyCenter, playerBody.bodyExtents), LevelPalette.dashTrail, 0);
         ghost.forceRenderingOff = true;
         w.LateUpdate();
     }
+
+    Vector2 bodyCenter, bodyExtents;   // the player's collider, in the player's own space
 
     static Shape PickShape(SpriteRenderer sr)
     {
@@ -79,6 +81,18 @@ public class WireframeObjects : MonoBehaviour
         return Shape.Rect;
     }
 
+    static Color PickColor(SpriteRenderer sr, Shape shape)
+    {
+        string layer = LayerMask.LayerToName(sr.gameObject.layer);
+        if (shape == Shape.TopStrip) return LevelPalette.crumbling;
+        if (shape == Shape.Diamond) return LevelPalette.crystal;
+        if (layer == "CheckPoint") return LevelPalette.checkpoint;
+        if (shape == Shape.Ring) return LevelPalette.orb;
+        Transform t = sr.transform;
+        if (layer == "Spring" || t.name.StartsWith("Spring") || (t.parent != null && t.parent.name.StartsWith("Spring"))) return LevelPalette.spring;
+        return LevelPalette.anchor;
+    }
+
     void Init(SpriteRenderer renderer, Shape shape, Material material)
     {
         sr = renderer;
@@ -86,61 +100,51 @@ public class WireframeObjects : MonoBehaviour
         Vector2 c = b.center;
         Vector2 e = b.extents;
         Vector3 scale = sr.transform.lossyScale;
+        startTint = sr.color;
+        Color fill = PickColor(sr, shape);
+        Color edge = LevelPalette.Edge(fill);
 
         switch (shape)
         {
             case Shape.Rect:
-                Add(Rect(c, e), true, material);
+                AddShape(Rect(c, e), fill, edge, material);
                 break;
             case Shape.Circle:
-                Add(Ellipse(c, e, 1f), true, material);
-                break;
             case Shape.Ring:
-                Add(Ellipse(c, e, 1f), true, material);
-                Add(Ellipse(c, e, 0.45f), true, material);
-                break;
             case Shape.CrossCircle:
-                Add(Ellipse(c, e, 1f), true, material);
-                Add(new[] { c + new Vector2(-e.x, 0) * 0.5f, c + new Vector2(e.x, 0) * 0.5f }, false, material);
-                Add(new[] { c + new Vector2(0, -e.y) * 0.5f, c + new Vector2(0, e.y) * 0.5f }, false, material);
+                AddShape(Ellipse(c, e, 1f), fill, edge, material);
                 break;
             case Shape.Diamond:
-                Add(new[] { c + new Vector2(0, e.y), c + new Vector2(e.x * 0.7f, 0), c + new Vector2(0, -e.y), c + new Vector2(-e.x * 0.7f, 0) }, true, material);
+                AddShape(new[] { c + new Vector2(0, e.y), c + new Vector2(e.x * 0.7f, 0), c + new Vector2(0, -e.y), c + new Vector2(-e.x * 0.7f, 0) }, fill, edge, material);
                 break;
             case Shape.TopStrip:
             {
                 // Same look as the semi-solid tiles: a fixed-height strip along the top
                 float h = WireframeLevel.semiSolidHeight / Mathf.Max(Mathf.Abs(scale.y), 0.0001f);
                 float top = c.y + e.y;
-                Add(new[] { new Vector2(c.x - e.x, top), new Vector2(c.x + e.x, top), new Vector2(c.x + e.x, top - h), new Vector2(c.x - e.x, top - h) }, true, material);
+                AddShape(new[] { new Vector2(c.x - e.x, top), new Vector2(c.x + e.x, top), new Vector2(c.x + e.x, top - h), new Vector2(c.x - e.x, top - h) }, fill, edge, material);
                 break;
             }
             case Shape.PlayerBody:
                 playerBody = this;
                 fixedColor = true;
-                baseColor = new Color(1.6f, 1.6f, 1.6f, 1f);
                 // The sprite has empty space around the character, so size the body from the player's collider (feet on the ground)
-                Collider2D hitbox = sr.transform.parent.GetComponent<Collider2D>();
+                Transform body = sr.transform.parent;
+                Collider2D hitbox = body.GetComponent<Collider2D>();
+                bodyCenter = Vector2.zero;
+                bodyExtents = new Vector2(0.225f, 0.45f);
                 if (hitbox != null && hitbox.bounds.extents.y > 0f)
                 {
-                    c = sr.transform.InverseTransformPoint(hitbox.bounds.center);
-                    e = new Vector2(hitbox.bounds.extents.x / Mathf.Abs(scale.x), hitbox.bounds.extents.y / Mathf.Abs(scale.y));
+                    bodyCenter = body.InverseTransformPoint(hitbox.bounds.center);
+                    bodyExtents = new Vector2(hitbox.bounds.extents.x / Mathf.Abs(body.lossyScale.x), hitbox.bounds.extents.y / Mathf.Abs(body.lossyScale.y));
                 }
-                else e *= 0.5f;
-                // Hooded cloak + misty head with two eyes (Dark Delver look). Sizes relative to the old sprite
-                Add(Ellipse(c + new Vector2(0, e.y * 0.5f), new Vector2(e.x * 0.42f, e.y * 0.36f), 1f), true, material);
-                Add(new[]
-                {
-                    c + new Vector2(-e.x * 0.38f, e.y * 0.3f), c + new Vector2(-e.x * 0.62f, -e.y),
-                    c + new Vector2(e.x * 0.62f, -e.y), c + new Vector2(e.x * 0.38f, e.y * 0.3f)
-                }, false, material);
-                AddEye(c + new Vector2(-e.x * 0.15f, e.y * 0.52f), e, material);
-                AddEye(c + new Vector2(e.x * 0.15f, e.y * 0.52f), e, material);
+                c = sr.transform.InverseTransformPoint(body.TransformPoint(bodyCenter));
+                e = new Vector2(bodyExtents.x / Mathf.Abs(sr.transform.localScale.x), bodyExtents.y / Mathf.Abs(sr.transform.localScale.y));
+                AddPlayer(c, e, material);
                 break;
             case Shape.AimLine:
                 fixedColor = true;
-                baseColor = new Color(2f, 2f, 2f, 0.9f);
-                Add(new[] { c + new Vector2(-e.x, 0), c + new Vector2(e.x, 0) }, false, material);
+                AddLine(new[] { c + new Vector2(-e.x, 0), c + new Vector2(e.x, 0) }, false, LevelPalette.aimLine, material, 1);
                 break;
             case Shape.Hidden:
                 break;
@@ -150,17 +154,59 @@ public class WireframeObjects : MonoBehaviour
         LateUpdate();
     }
 
-    void AddEye(Vector2 center, Vector2 e, Material material)
+    // Hooded cloak with two dark eyes (Dark Delver look). c and e: center and half size of the hitbox
+    void AddPlayer(Vector2 c, Vector2 e, Material material)
     {
-        LineRenderer eye = Add(new[] { center + new Vector2(-e.x * 0.05f, 0), center + new Vector2(e.x * 0.05f, 0) }, false, material);
-        eye.widthMultiplier = WireframeLevel.lineWidth * 1.6f;
+        Vector2[] cloak =
+        {
+            c + new Vector2(-e.x * 0.5f, e.y * 0.35f), c + new Vector2(e.x * 0.5f, e.y * 0.35f),
+            c + new Vector2(e.x, -e.y), c + new Vector2(-e.x, -e.y)
+        };
+        Vector2 head = c + new Vector2(0, e.y * 0.55f);
+        Vector2[] hood = Ellipse(head, new Vector2(e.x * 0.85f, e.y * 0.45f), 1f);
+
+        // Edges first, then both fills on top, so there is no line between hood and cloak
+        AddLine(cloak, true, LevelPalette.playerEdge, material, 1).widthMultiplier = WireframeLevel.lineWidth * 1.6f;
+        AddLine(hood, true, LevelPalette.playerEdge, material, 1).widthMultiplier = WireframeLevel.lineWidth * 1.6f;
+        AddFill(cloak, LevelPalette.player, 2);
+        AddFill(hood, LevelPalette.player, 2);
+        AddFill(Ellipse(head + new Vector2(-e.x * 0.35f, 0), new Vector2(e.x * 0.17f, e.y * 0.16f), 1f, 12), LevelPalette.playerEyes, 3);
+        AddFill(Ellipse(head + new Vector2(e.x * 0.35f, 0), new Vector2(e.x * 0.17f, e.y * 0.16f), 1f, 12), LevelPalette.playerEyes, 3);
     }
 
-    LineRenderer Add(Vector2[] points, bool loop, Material material)
+    // Hood and cloak as one shape, so a see-through copy has no overlaps. Starts at the neck, which every other point can see
+    static Vector2[] Silhouette(Vector2 c, Vector2 e)
     {
-        LineRenderer lr = WireframeLevel.MakeLine("Wire", transform, points, loop, Color.white, material, sr);
-        lr.sortingOrder = sr.sortingOrder + 1;
+        List<Vector2> points = new List<Vector2> { c + new Vector2(0, e.y * 0.35f) };
+        Vector2 head = c + new Vector2(0, e.y * 0.55f);
+        points.Add(c + new Vector2(e.x, -e.y));
+        for (int deg = -50; deg <= 230; deg += 10)
+            points.Add(head + new Vector2(Mathf.Cos(deg * Mathf.Deg2Rad) * e.x * 0.85f, Mathf.Sin(deg * Mathf.Deg2Rad) * e.y * 0.45f));
+        points.Add(c + new Vector2(-e.x, -e.y));
+        points.Add(c + new Vector2(e.x, -e.y));
+        return points.ToArray();
+    }
+
+    void AddShape(Vector2[] points, Color fill, Color edge, Material material)
+    {
+        AddFill(points, fill, 1);
+        AddLine(points, true, edge, material, 2);
+    }
+
+    void AddFill(Vector2[] points, Color color, int order)
+    {
+        MeshRenderer fill = WireframeLevel.MakeFill("Fill", transform, points, sr);
+        fill.sortingOrder = sr.sortingOrder + order;
+        fills.Add(fill);
+        fillColors.Add(color);
+    }
+
+    LineRenderer AddLine(Vector2[] points, bool loop, Color color, Material material, int order)
+    {
+        LineRenderer lr = WireframeLevel.MakeLine("Wire", transform, points, loop, color, material, sr);
+        lr.sortingOrder = sr.sortingOrder + order;
         lines.Add(lr);
+        lineColors.Add(color);
         return lr;
     }
 
@@ -169,21 +215,41 @@ public class WireframeObjects : MonoBehaviour
     {
         if (sr == null) return;
         bool visible = sr.enabled && sr.gameObject.activeInHierarchy;
-        Color c = fixedColor ? baseColor : Glow(sr.color);
-        foreach (LineRenderer lr in lines)
+        if (drawnOnce && visible == shown && sr.color == shownTint) return;
+        drawnOnce = true;
+        shown = visible;
+        shownTint = sr.color;
+
+        for (int i = 0; i < fills.Count; i++)
         {
-            if (lr == null) continue;
-            lr.enabled = visible;
-            lr.startColor = lr.endColor = c;
+            fills[i].enabled = visible;
+            WireframeLevel.SetColor(fills[i], Tinted(fillColors[i], false));
+        }
+        for (int i = 0; i < lines.Count; i++)
+        {
+            lines[i].enabled = visible;
+            lines[i].startColor = lines[i].endColor = Tinted(lineColors[i], true);
         }
     }
 
-    // Brighten the sprite's tint so dark tints (black, gray) still read on the dark background, then push it into HDR
-    static Color Glow(Color tint)
+    Color Tinted(Color normal, bool edge)
     {
-        Color c = Color.Lerp(tint, Color.white, 0.4f) * glow;
-        c.a = tint.a;
+        Color c = normal;
+        Color tint = sr.color;
+        if (!fixedColor && new Color(tint.r, tint.g, tint.b) != new Color(startTint.r, startTint.g, startTint.b))
+        {
+            c = Color.Lerp(new Color(tint.r, tint.g, tint.b), Color.white, 0.2f);   // so black still reads on the dark background
+            if (edge) c = LevelPalette.Edge(c);
+        }
+        c.a = normal.a * tint.a * alpha;
         return c;
+    }
+
+    // Fills made by MakeFill own their mesh, so free it with the object (dash trail copies come and go)
+    void OnDestroy()
+    {
+        foreach (MeshRenderer fill in fills)
+            if (fill != null) Destroy(fill.GetComponent<MeshFilter>().sharedMesh);
     }
 
     static Vector2[] Rect(Vector2 c, Vector2 e) => new[]

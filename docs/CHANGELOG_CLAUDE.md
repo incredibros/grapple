@@ -2,6 +2,12 @@
 
 Every change Claude makes, newest first. Each entry: what changed, why, and where.
 
+## 2026-12-20: Solid-color look for level, objects and player
+- The owner asked for solid colors like the level map picture instead of outlines only. Ground is slate gray with a light edge, spikes red, semi-solids orange, checkpoints green, crystals magenta, orbs blue, springs yellow, breakable platforms gray (red while crumbling), pegs, piton and flinger light gray.
+- All colors are in the new `LevelPalette.cs`. Tiles are drawn by their own tilemaps with the new `DarkDelvers/FlatColor` shader (`Assets/Resources/DarkDelversFlatColor.shader`), so `ChunkManager` still streams them. Edge lines are drawn under the fills, which removes the lines inside the ground where full and half tiles meet. (`WireframeLevel.cs`)
+- Objects are solid shapes with a lighter edge. The player is a near-white hooded figure with a cyan edge and dark eyes, the size of the hitbox. The dash trail is a fading cyan copy of that shape. (`WireframeObjects.cs`)
+- Checked in Play mode: 60 objects filled (plus the aim line), no old sprites showing, breakable platform cycle, dash trail cleanup.
+
 ## 2026-12-20: Test pieces deleted, level filled in (Game scene)
 - **Deleted two test pieces** at the owner's request: the small floating room near the start (x 71..80, y 39..55; 55 tiles, 1 checkpoint) and the whole separate area under the main level (x 140..452, y -138..-61; 1247 tiles and 22 objects: 8 springs, 5 checkpoints, 4 orbs, 4 pegs, 1 breakable platform).
 - **Fill applied** after the owner approved the preview pictures: 4965 cells (183 in closed pockets, 4782 under floors). Every other tile is unchanged.
