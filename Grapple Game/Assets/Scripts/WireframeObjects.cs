@@ -24,7 +24,7 @@ public class WireframeObjects : MonoBehaviour
         {
             if (sr.GetComponent<WireframeObjects>() != null) continue;
             // Don't skip children of a Tilemap: every placed prefab is a child of Grid/ExtraTilemap
-            if (sr.GetComponentInParent<Ghost>() != null) continue;      // the dash trail copies the player's sprite
+            if (sr.GetComponentInParent<Ghost>() != null) continue;      // outlined by OutlineGhost when it spawns
             if (sr.color.a <= 0.01f) continue;                           // invisible holders (e.g. the spring root)
             if (sr.sprite == null) continue;
             if (sr.bounds.size.magnitude > maxObjectSize) continue;      // big background art stays as it is
@@ -33,6 +33,26 @@ public class WireframeObjects : MonoBehaviour
             WireframeObjects w = sr.gameObject.AddComponent<WireframeObjects>();
             w.Init(sr, shape, material);
         }
+    }
+
+    static WireframeObjects playerBody;
+
+    // The dash trail: a copy of the player's outline that fades with the ghost's sprite color
+    public static void OutlineGhost(SpriteRenderer ghost)
+    {
+        if (!WireframeLevel.Enabled || playerBody == null || ghost == null) return;
+        WireframeObjects w = ghost.gameObject.AddComponent<WireframeObjects>();
+        w.sr = ghost;
+        Transform body = playerBody.transform;
+        foreach (LineRenderer source in playerBody.lines)
+        {
+            Vector2[] points = new Vector2[source.positionCount];
+            for (int i = 0; i < points.Length; i++)
+                points[i] = body.parent.InverseTransformPoint(body.TransformPoint(source.GetPosition(i)));
+            w.Add(points, source.loop, source.sharedMaterial).widthMultiplier = source.widthMultiplier;
+        }
+        ghost.forceRenderingOff = true;
+        w.LateUpdate();
     }
 
     static Shape PickShape(SpriteRenderer sr)
@@ -96,6 +116,7 @@ public class WireframeObjects : MonoBehaviour
                 break;
             }
             case Shape.PlayerBody:
+                playerBody = this;
                 fixedColor = true;
                 baseColor = new Color(1.6f, 1.6f, 1.6f, 1f);
                 // The sprite has empty space around the character, so size the body from the player's collider (feet on the ground)
