@@ -72,12 +72,14 @@ public class PlayerData : ScriptableObject
 	public float pullStartFreeze = 0.05f;
 
 	[Header("Momentum Modifiers")]
+	[Tooltip("Off = the original accelerations. On = speed from pulls, releases, grapple jumps and springs fades more slowly")]
+	public bool useMomentumModifiers = false;
 	[Tooltip("How long the pull momentum lasts unless you hit something")]
 	public float pullMomentumDuration = 2f;
 	[Tooltip("Exponential decay rate of the pull momentum. Higher = fades faster")]
 	public float pullMomentumDecay = 2.5f;
-	[Tooltip("Speed multiplier added when letting go of a swing at speed")]
-	public float grappleReleaseBoost = 0.1f;
+	[Tooltip("Speed multiplier added when letting go of a swing at speed. 0 = original feel (was 0.1)")]
+	public float grappleReleaseBoost = 0f;
 	public float grappleReleaseMomentumDuration = 0.6f;
 	public float grappleReleaseMomentumDecay = 4f;
 	[Tooltip("Extra speed multiplier when you press jump to let go of the grapple")]
@@ -90,8 +92,8 @@ public class PlayerData : ScriptableObject
 	public float momentumCancelDot = 0.5f;
 
 	[Header("Swing Feel")]
-	[Tooltip("Extra push along the swing direction when holding the way you are swinging")]
-	public float swingPumpForce = 6f;
+	[Tooltip("Extra push along the swing direction when holding the way you are swinging. 0 = original feel (was 6)")]
+	public float swingPumpForce = 0f;
 	[Tooltip("Swing pump is scaled by this curve over how fast you swing relative to moveSpeed (0..2)")]
 	public AnimationCurve swingPumpBySpeed = AnimationCurve.Linear(0f, 1f, 2f, 0.3f);
 

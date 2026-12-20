@@ -2,6 +2,14 @@
 
 Every change Claude makes, newest first. Each entry: what changed, why, and where.
 
+## 2026-12-20: Back to the original accelerations (owner's request)
+- The acceleration numbers had never changed. Three extras from polish pass 1 changed the feel, and they are now off: momentum modifiers (speed from pulls, releases and grapple jumps faded more slowly), the 10% speed boost when letting go of a swing, and the extra push while swinging.
+- No code was deleted. Turn them back on in `PlayerData`: `useMomentumModifiers`, `grappleReleaseBoost` (was 0.1), `swingPumpForce` (was 6). (`PlayerData.cs`, `PlayerData.asset`, `PlayerMovement.cs`)
+- Kept: grapple jump, steering during a pull, freeze frames, the grapple cooldown.
+- **Measured** in Play mode against the real v0.1.87 `PlayerMovement`, same spots and inputs, freeze frames off: running, stopping, pull, swing and letting go had no speed difference.
+- Without momentum, a sideways spring or bounce block loses its speed faster. None are placed in the level yet.
+- `Build/` was rebuilt with this change.
+
 ## 2026-12-20: New web build
 - `Build/` and `index.html` in the repo root are replaced with a WebGL build of this version.
 - Tested in a browser from a local server: the title screen, New Game, No, Yes and Esc in the question box, pausing, Continue after reloading the page, and that Yes erases the progress. Frame rate was not measured in the web build.

@@ -253,6 +253,8 @@ public class PlayerMovement : PlayerSystem
 	#region Momentum Modifiers
 	public void AddModifier(MovementModifier modifier)
 	{
+		if (!player.data.useMomentumModifiers) return;
+
 		// Only one of each kind at a time: a new one replaces the old one
 		modifiers.RemoveAll(m => m.name == modifier.name);
 		modifiers.Add(modifier);
@@ -270,6 +272,8 @@ public class PlayerMovement : PlayerSystem
 
 	float MomentumStrength()
 	{
+		if (!player.data.useMomentumModifiers) return 0f;
+
 		float total = 0f;
 		foreach (MovementModifier m in modifiers)
 			total += m.Current;

@@ -11,6 +11,7 @@
 
 ## Owner's decisions
 - Game title is **Dark Delvers** (productName changed Dec 2026). A missed grapple costs nothing.
+- 2026-12: owner reverted to the original accelerations. Momentum modifiers, release boost and swing pump are off via `PlayerData` and can be re-enabled there. Don't turn them on without asking.
 - Rope: approved "tight mode" (no simulation while taut).
 - Tile maps stay as they are (full Grid + HalfGrid). Half-tile conversion was tried and reverted (Dec 2026); don't convert.
 - Owner wants changes applied to the local clone first, and pushed only when they say so. Work goes on `claude/polish-pass-1`, never straight to `main`.
@@ -42,7 +43,7 @@
 
 ## Feel systems (added Dec 2026)
 - `HitStop.Freeze(seconds)`: freeze frames via timeScale, real-time. Never unpauses the game.
-- `MovementModifier`: named, exponentially decaying momentum. `PlayerMovement.AddModifier` replaces same-name modifiers; summed strength (max 1) softens run acceleration while over run speed. Head-on collisions (dot < -`momentumCancelDot`) cancel them.
+- `MovementModifier`: named, exponentially decaying momentum. `PlayerMovement.AddModifier` replaces same-name modifiers; summed strength (max 1) softens run acceleration while over run speed. Head-on collisions (dot < -`momentumCancelDot`) cancel them. Off by default (`useMomentumModifiers`).
 - All new tuning values are in `PlayerData` under Freeze Frames, Momentum Modifiers, Swing Feel, Steering During Pull/Reel. New fields use C# initializers so the existing asset picks up defaults.
 
 ## Layers and mechanics
