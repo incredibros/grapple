@@ -1,7 +1,7 @@
 using UnityEngine;
 
 // Optional settings for a spring. Put it on the spring object (on the Spring layer), or on its parent.
-// Springs without this component still work like before: straight up with PlayerData.springForce.
+// Springs without this component (the Spring prefab) launch straight up with PlayerData.springForce and give the grapple back.
 // Rotate nothing: set the launch direction here. (0,1) = up, (1,0.4) = sideways spring that also lifts a bit.
 public class Spring : MonoBehaviour
 {

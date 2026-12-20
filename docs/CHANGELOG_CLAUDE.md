@@ -2,6 +2,11 @@
 
 Every change Claude makes, newest first. Each entry: what changed, why, and where.
 
+## 2026-12-20: Floor springs give the grapple back
+- Springs made from the Spring prefab (all 14 in the level, all pointing up) now give the grapple back when they launch you, if it was used, like landing does. (`PlayerMovement.OnSpringActivated`)
+- Springs with a `Spring` component are unchanged: they follow their own `refillGrapple` checkbox, on by default.
+- Checked in Play mode: with no grapple left, touching the spring at (178.5, 12.5) gives it back in the air.
+
 ## 2026-12-20: Ceilings filled in (Game scene)
 - At the owner's request, solid ground above the ceilings, up to 8 cells thick like the floors: 3043 cells. Every other tile is unchanged, and no filled cell is within 16 cells of an object (measured through open air).
 - Left open on purpose: a tower on top of the floating rock near x 60..65, and two small niches next to a passage (x 362..365, y 33..35, and one cell at 365, 57).

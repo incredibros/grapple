@@ -890,6 +890,8 @@ public class PlayerMovement : PlayerSystem
 		{
 			// Old behaviour: straight up
 			rb.velocity = new Vector2(rb.velocity.x, player.data.springForce);
+			if (grapples == 0)
+				grapples = 1;	// floor springs give the grapple back, like landing
 			return;
 		}
 
