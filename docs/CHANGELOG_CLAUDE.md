@@ -2,6 +2,12 @@
 
 Every change Claude makes, newest first. Each entry: what changed, why, and where.
 
+## 2026-12-20: Play-through pass
+- Tested in Play mode with a script that uses the game's own controls. All 13 checkpoints: safe landing, player in the middle of the screen. 14 of 14 springs launch and give the grapple back. 9 of 9 breakable platforms break and come back. 47 of 47 swings under filled ceilings attach, and the player never ends up inside a wall.
+- An automatic player, retrying from where it got to, finished 9 of the 12 stretches between checkpoints. Not finished by it, so these need a person: (196.5, 14.5) to (226.5, 25.5), (320.5, 4.5) to (322.5, 28.5), and (412.5, 32.5) to (457.5, 22.5).
+- **Fixed:** an error when the rope wrapped around a corner while stretched past its length, which could also interrupt letting go. (`Rope.FindValuesForWrapPoint`)
+- **Fixed:** dying before the first checkpoint now puts you back where the level starts instead of at (0, 0). (`PlayerDeath`)
+
 ## 2026-12-20: New Game and Continue on the title screen
 - With a save, the title screen shows Continue and New Game. Without one it shows only New Game.
 - New Game asks "Erase your progress and start over?" first when there is a save (No is selected by default, Esc goes back). Yes clears the checkpoints, crystals, deaths and timer with `SaveSystem.ResetProgress`, keeps the settings, and starts at the beginning. (`MainMenu.cs`, `MainMenuVT.uxml`, `.dialog` in `MainStyles.uss`)

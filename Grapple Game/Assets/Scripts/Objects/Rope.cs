@@ -241,7 +241,8 @@ public class Rope : MonoBehaviour
         float accumulatedLength = wrapPoints[^2].index * lineLength + wrapPoints[^2].remainder;
         accumulatedLength += Vector2.Distance(wrapPos, newPos);
         
-        index = Mathf.FloorToInt(accumulatedLength / lineLength);
+        // A rope stretched past its length would count past the last point (errors while wrapped and when letting go)
+        index = Mathf.Min(Mathf.FloorToInt(accumulatedLength / lineLength), points.Count - 1);
         remainder = accumulatedLength % lineLength;
 
         RopeLog("Max length: " + maxLength + ", Line Length: " + lineLength + ", Lines: " + lines.Count + ", Index: " + index + ", Remainder: " + remainder);
