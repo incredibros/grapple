@@ -7,8 +7,10 @@ using UnityEngine.Tilemaps;
 // Tools > Dark Delvers > Fill Level Gaps.
 // Fills solid ground that was only outlined, in PlatformTilemap:
 //  1. Closed pockets: empty cells no scene object (player, checkpoints, springs...) can reach by flood fill.
-//  2. Under floors: empty cells up to FloorDepth below a floor's top that are more than RouteClearance cells
-//     (walking through air) from anywhere the player can stand or any object. Lower routes keep their space.
+//  2. Under floors: straight down from the bottom of each floor, up to FloorDepth cells. A floor is ground whose top is
+//     closer to the route (objects, spikes, semi-solids) than its underside is, so ceilings are not filled.
+//     It stops LowerClearance cells above anything on a lower route, and never fills within RouteClearance of an object.
+//     Thin slits are then closed, and one or two cell wide teeth and floating pieces are removed.
 // Hazard and semi-solid cells are never filled and count as open space, so pits stay pits.
 // Only cells inside PlatformTilemap's bounds are touched, and only PlatformTilemap is written, so routes stay the same.
 // Preview first (cyan boxes in the Scene view), then Apply (one Undo step). The scene must be saved afterwards,
@@ -53,6 +55,9 @@ public static class FillLevelGaps
         Undo.RegisterCompleteObjectUndo(platform, "Fill Level Gaps");
         foreach (Vector3Int c in cells) platform.SetTile(c, tile);
 
+        // The new tiles must reach the collider before it is rebuilt: the wireframe draws the collider paths saved in the scene
+        TilemapCollider2D tiles = platform.GetComponent<TilemapCollider2D>();
+        if (tiles != null) tiles.ProcessTilemapChanges();
         CompositeCollider2D composite = platform.GetComponent<CompositeCollider2D>();
         if (composite != null) composite.GenerateGeometry();
         EditorSceneManager.MarkSceneDirty(platform.gameObject.scene);
@@ -61,14 +66,13 @@ public static class FillLevelGaps
     }
 
     // Under-floor pass tuning (in PlatformTilemap cells).
-    // FloorDepth: how far below a floor's top surface the ground is filled.
-    // RouteClearance: air this close (walking distance through air) to anywhere the player can stand, or to any object,
-    // is treated as part of a route and never filled. Lower rooms under a floor stay open because their own ground is close.
-    const int FloorDepth = 8;
-    const int RouteClearance = 16;
-    // A floor is ground whose top has an object (checkpoint, spring, player...) within this walking distance.
-    // This keeps ceilings (whose top faces the outside of the level) from being treated as floors.
-    const int FloorObjectRange = 40;
+    const int FloorDepth = 8;       // how far below a floor's underside the ground is filled
+    const int LowerClearance = 4;   // headroom kept above lower floors, spikes, semi-solids and objects
+    const int RouteClearance = 16;  // air this close to an object (walking through air) is never filled
+    const int SideMargin = 10;      // how much closer to the route a floor's top must be than its underside
+    const int LowerRouteRange = 30; // ground whose top is this close to the route counts as a lower floor
+    const int MaxSlit = 3;          // gaps up to this wide between filled ground are closed
+    const int Far = 1000000;
 
     static List<Vector3Int> Compute(Tilemap platform, out int seedCount)
     {
@@ -84,7 +88,8 @@ public static class FillLevelGaps
         }
 
         bool[,] solid = new bool[w, h];
-        bool[,] other = new bool[w, h]; // hazard or semi-solid tile: open space, never filled, can be stood on
+        bool[,] other = new bool[w, h];  // hazard or semi-solid tile: open space, never filled
+        bool[,] hazard = new bool[w, h];
         for (int x = 0; x < w; x++)
             for (int y = 0; y < h; y++)
             {
@@ -92,7 +97,11 @@ public static class FillLevelGaps
                 Vector3 center = platform.GetCellCenterWorld(cell);
                 solid[x, y] = platform.HasTile(cell) || AnyTileIn(half, center, platform.layoutGrid.cellSize);
                 foreach (Tilemap m in others)
-                    if (AnyTileIn(m, center, platform.layoutGrid.cellSize)) { other[x, y] = true; break; }
+                    if (AnyTileIn(m, center, platform.layoutGrid.cellSize)) 
+                    {
+                        other[x, y] = true;
+                        if (m.name.Contains("Hazard")) hazard[x, y] = true;
+                    }
             }
 
         // Object seeds: every scene object that is not a tilemap or grid itself (placed prefabs live under Grid/ExtraTilemap).
@@ -109,26 +118,23 @@ public static class FillLevelGaps
         seedCount = objectSeeds.Count;
 
         // Pass 1: closed pockets. Air no object can reach is inside a closed block.
-        int[,] reach = Flood(solid, w, h, objectSeeds, int.MaxValue);
+        int[,] reach = Flood(solid, null, w, h, objectSeeds);
 
-        // Pass 2: ground under floors. Distance from anywhere the player could stand (air above ground, semi-solid or hazard) or any object.
-        List<Vector2Int> standSeeds = new List<Vector2Int>(objectSeeds);
+        bool[,] pocket = new bool[w, h];
         for (int x = 0; x < w; x++)
-            for (int y = 1; y < h; y++)
-                if (!solid[x, y] && (solid[x, y - 1] || other[x, y - 1])) standSeeds.Add(new Vector2Int(x, y));
-        int[,] dist = Flood(solid, w, h, standSeeds, RouteClearance + 1);
-        int[,] objDist = Flood(solid, w, h, objectSeeds, FloorObjectRange);
+            for (int y = 0; y < h; y++)
+                pocket[x, y] = !solid[x, y] && !other[x, y] && reach[x, y] < 0;
+
+        // Pass 2: ground under floors.
+        bool[,] fill = UnderFloors(solid, hazard, other, pocket, w, h, objectSeeds);
 
         List<Vector3Int> result = new List<Vector3Int>();
         pockets = 0;
         for (int x = 0; x < w; x++)
             for (int y = 0; y < h; y++)
             {
-                if (solid[x, y] || other[x, y]) continue;
-                bool pocket = reach[x, y] < 0;
-                bool underFloor = !pocket && dist[x, y] < 0 && FloorAbove(solid, objDist, x, y, h);
-                if (!pocket && !underFloor) continue;
-                if (pocket) pockets++;
+                if (!pocket[x, y] && !fill[x, y]) continue;
+                if (pocket[x, y]) pockets++;
                 result.Add(new Vector3Int(b.xMin + x, b.yMin + y, 0));
             }
         return result;
@@ -136,34 +142,116 @@ public static class FillLevelGaps
 
     static int pockets;
 
-    // True if, going straight up through air then through solid, that solid's top surface is within FloorDepth of this cell
-    // and the air on top of it is near an object (so it is a floor the player walks on, not a ceiling).
-    static bool FloorAbove(bool[,] solid, int[,] objDist, int x, int y, int h)
+    static readonly Vector2Int[] dirs = { Vector2Int.up, Vector2Int.down, Vector2Int.left, Vector2Int.right };
+
+    static bool[,] UnderFloors(bool[,] solid, bool[,] hazard, bool[,] other, bool[,] pocket, int w, int h, List<Vector2Int> objectSeeds)
     {
-        int yy = y + 1;
-        while (yy < h && !solid[x, yy]) { if (yy - y > FloorDepth) return false; yy++; }
-        if (yy >= h) return false;
-        while (yy < h && solid[x, yy]) yy++;
-        if (yy >= h || (yy - 1) - y >= FloorDepth) return false; // yy - 1 is the floor's top tile
-        return objDist[x, yy] >= 0;
+        bool In(int x, int y) => x >= 0 && y >= 0 && x < w && y < h;
+        bool Solid(int x, int y) => In(x, y) && solid[x, y];
+
+        // Route distance: from objects, the open side of spikes, and semi-solids that touch ground.
+        // Spikes block it, and spikes that touch no ground (the kill lines under pits) are not part of the route.
+        List<Vector2Int> routeSeeds = new List<Vector2Int>(objectSeeds);
+        for (int x = 0; x < w; x++)
+            for (int y = 0; y < h; y++)
+            {
+                if (!other[x, y] || solid[x, y]) continue; // half spike, half ground counts as ground
+                foreach (Vector2Int dir in dirs)
+                {
+                    if (!Solid(x + dir.x, y + dir.y)) continue;
+                    if (!hazard[x, y]) routeSeeds.Add(new Vector2Int(x, y));
+                    else if (In(x - dir.x, y - dir.y)) routeSeeds.Add(new Vector2Int(x - dir.x, y - dir.y));
+                }
+            }
+        int[,] route = Flood(solid, hazard, w, h, routeSeeds);
+        int[,] toObject = Flood(solid, hazard, w, h, objectSeeds);
+        int Route(int x, int y) => In(x, y) && route[x, y] >= 0 ? route[x, y] : Far;
+        bool NearObject(int x, int y) => toObject[x, y] >= 0 && toObject[x, y] <= RouteClearance;
+        bool[,] isObject = new bool[w, h];
+        foreach (Vector2Int s in objectSeeds) isObject[s.x, s.y] = true;
+
+        bool[,] fill = new bool[w, h];
+        bool Ground(int x, int y) => In(x, y) && (solid[x, y] || pocket[x, y] || fill[x, y]);
+
+        for (int x = 0; x < w; x++)
+            for (int y = 1; y < h; y++)
+            {
+                // (x, y) is the bottom tile of some ground with open air under it
+                if (!solid[x, y] || solid[x, y - 1] || other[x, y - 1] || pocket[x, y - 1] || NearObject(x, y - 1)) continue;
+                int top = y;
+                while (In(x, top) && (solid[x, top] || hazard[x, top])) top++;
+                if (!In(x, top)) continue;
+                int under = Route(x, y - 1);
+                if (Route(x, top) + SideMargin > under) continue; // a ceiling, or a platform with route on both sides
+
+                int lowest = y - FloorDepth;
+                int limit = y - FloorDepth - LowerClearance - 1;
+                int below = y - 1;
+                while (below >= 0 && below >= limit && !solid[x, below] && !other[x, below] && !isObject[x, below]) below--;
+                if (below >= 0 && below >= limit)
+                {
+                    int above = Route(x, below + 1);
+                    bool lowerRoute = other[x, below] || isObject[x, below] || (above < under && above < LowerRouteRange);
+                    lowest = Mathf.Max(lowest, below + 1 + (lowerRoute ? LowerClearance : 0));
+                }
+                for (int yy = y - 1; yy >= Mathf.Max(lowest, 0); yy--)
+                    if (!NearObject(x, yy)) fill[x, yy] = true;
+            }
+
+        // Close thin slits, from the top down so each row can hang from the one above
+        for (int y = h - 2; y >= 0; y--)
+        {
+            int last = -1;
+            for (int x = 0; x < w; x++)
+            {
+                if (!Ground(x, y)) continue;
+                int from = last + 1, width = x - from;
+                bool close = last >= 0 && width > 0 && width <= MaxSlit
+                    && (fill[last, y] || fill[x, y] || pocket[from, y + 1] || fill[from, y + 1]);
+                for (int i = from; close && i < x; i++)
+                    if (other[i, y] || NearObject(i, y) || !Ground(i, y + 1)) close = false;
+                for (int i = from; close && i < x; i++) fill[i, y] = true;
+                last = x;
+            }
+        }
+
+        // Remove teeth: one or two cells wide with air beside them
+        List<Vector2Int> teeth = new List<Vector2Int>();
+        for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++)
+            {
+                if (!fill[x, y]) continue;
+                int from = x;
+                while (x + 1 < w && fill[x + 1, y]) x++;
+                bool leftHeld = Ground(from - 1, y) || (In(from - 1, y) && other[from - 1, y]);
+                bool rightHeld = Ground(x + 1, y) || (In(x + 1, y) && other[x + 1, y]);
+                if (x - from < 2 && !(leftHeld && rightHeld))
+                    for (int i = from; i <= x; i++) teeth.Add(new Vector2Int(i, y));
+            }
+        foreach (Vector2Int s in teeth) fill[s.x, s.y] = false;
+
+        // Every filled cell must hang from ground, so nothing floats
+        for (int y = h - 1; y >= 0; y--)
+            for (int x = 0; x < w; x++)
+                if (fill[x, y] && !Ground(x, y + 1)) fill[x, y] = false;
+        return fill;
     }
 
-    // Breadth-first walking distance through non-solid cells. -1 = not reached within maxDist.
-    static int[,] Flood(bool[,] solid, int w, int h, List<Vector2Int> seeds, int maxDist)
+    // Breadth-first walking distance through non-solid cells (and around walls, if given). -1 = not reached.
+    static int[,] Flood(bool[,] solid, bool[,] walls, int w, int h, List<Vector2Int> seeds)
     {
         int[,] d = new int[w, h];
         for (int x = 0; x < w; x++) for (int y = 0; y < h; y++) d[x, y] = -1;
+        bool Blocked(int x, int y) => solid[x, y] || (walls != null && walls[x, y]);
         Queue<Vector2Int> q = new Queue<Vector2Int>();
-        foreach (Vector2Int s in seeds) if (d[s.x, s.y] < 0) { d[s.x, s.y] = 0; q.Enqueue(s); }
-        Vector2Int[] dirs = { Vector2Int.up, Vector2Int.down, Vector2Int.left, Vector2Int.right };
+        foreach (Vector2Int s in seeds) if (d[s.x, s.y] < 0 && !Blocked(s.x, s.y)) { d[s.x, s.y] = 0; q.Enqueue(s); }
         while (q.Count > 0)
         {
             Vector2Int p = q.Dequeue();
-            if (d[p.x, p.y] >= maxDist) continue;
             foreach (Vector2Int dir in dirs)
             {
                 int nx = p.x + dir.x, ny = p.y + dir.y;
-                if (nx < 0 || ny < 0 || nx >= w || ny >= h || solid[nx, ny] || d[nx, ny] >= 0) continue;
+                if (nx < 0 || ny < 0 || nx >= w || ny >= h || Blocked(nx, ny) || d[nx, ny] >= 0) continue;
                 d[nx, ny] = d[p.x, p.y] + 1;
                 q.Enqueue(new Vector2Int(nx, ny));
             }

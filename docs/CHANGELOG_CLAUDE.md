@@ -2,6 +2,11 @@
 
 Every change Claude makes, newest first. Each entry: what changed, why, and where.
 
+## 2026-12-20: Fill Level Gaps, under-floor pass rewritten (NOT applied yet)
+- Fills straight down from the bottom of each floor, up to 8 cells, and leaves 4 cells of headroom above lower routes. Ceilings are told apart from floors by which side is closer to the route. Thin slits are closed, narrow teeth and floating pieces removed. (`FillLevelGaps.cs`)
+- **Fixed in Apply**: the collider is now refreshed after the tiles are placed. Without that the saved scene kept the old outlines, so the level still looked hollow in Play mode.
+- Tried on a temporary copy of the Game scene: 6980 cells (187 in closed pockets, 6793 under floors), none on spikes, semi-solids or ground, none floating, none within 16 cells of an object through air. The real level is unchanged until the owner has seen the pictures and agreed.
+
 ## 2026-12-20: Wireframe dash trail
 - The dash trail is now a fading copy of the player's outline instead of the old character. (`Ghost.cs`, `WireframeObjects.OutlineGhost`)
 
