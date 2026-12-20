@@ -1,4 +1,3 @@
-using System.Collections;
 using UnityEngine;
 using UnityEngine.Tilemaps;
 
@@ -27,14 +26,9 @@ public class WireframeLevel : MonoBehaviour
     {
         if (!Enabled) return;
         if (FindObjectOfType<TilemapRenderer>() == null) return;   // menus have no level
-        new GameObject("Wireframe Level (auto)").AddComponent<WireframeLevel>();
-    }
-
-    IEnumerator Start()
-    {
-        // Wait for the physics step so the composite colliders have built their shapes
-        yield return new WaitForFixedUpdate();
-        Build();
+        // Build right now: sceneLoaded runs before any Start(), so the tilemaps still hold the whole level.
+        // ChunkManager.Start() clears every tile far from the player, so building later would miss most of it.
+        new GameObject("Wireframe Level (auto)").AddComponent<WireframeLevel>().Build();
     }
 
     void Build()
@@ -46,7 +40,9 @@ public class WireframeLevel : MonoBehaviour
         foreach (TilemapRenderer tr in FindObjectsOfType<TilemapRenderer>())
         {
             CompositeCollider2D composite = tr.GetComponent<CompositeCollider2D>();
-            if (composite == null || composite.pathCount == 0) continue;
+            if (composite == null) continue;
+            if (composite.pathCount == 0) composite.GenerateGeometry();
+            if (composite.pathCount == 0) continue;
 
             int layer = tr.gameObject.layer;
             Color color = layer == hazardLayer ? hazardColor : layer == semiSolidLayer ? semiSolidColor : platformColor;
