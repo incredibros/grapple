@@ -54,7 +54,7 @@
 - Wireframe look is runtime-only (`WireframeLevel.cs`); scene tile art is untouched.
 - `WireframeObjects.cs` outlines the player, aim line and prefabs, and hides their sprites in Play mode only, so the editor still shows the old art. Placed prefabs are children of `Grid/ExtraTilemap`: never skip objects just because a parent is a Tilemap or Grid.
 - The player sprite has empty space around it; use the collider for the player's real size.
-- `Tools > Dark Delvers > Fill Level Gaps` (Preview / Apply) fills hollow ground in `PlatformTilemap`. The tuning constants are at the top of the under-floor section. Not applied to the Game scene yet: wait for the owner's yes.
+- `Tools > Dark Delvers > Fill Level Gaps` (Preview / Apply) fills hollow ground in `PlatformTilemap`. The tuning constants are at the top of the under-floor section. Applied to the Game scene on 2026-12-20 with the owner's yes; preview and ask again before any new Apply.
 - After changing tiles from an editor script, call `TilemapCollider2D.ProcessTilemapChanges()` and then `CompositeCollider2D.GenerateGeometry()` before saving: the wireframe draws the collider paths stored in the scene.
 - `ChunkManager.Start()` clears the tilemaps and then only keeps tiles near the player. Anything that needs the whole level must read the tilemaps before `Start()` (for example in `sceneLoaded`).
 

@@ -2,7 +2,13 @@
 
 Every change Claude makes, newest first. Each entry: what changed, why, and where.
 
-## 2026-12-20: Fill Level Gaps, under-floor pass rewritten (NOT applied yet)
+## 2026-12-20: Test pieces deleted, level filled in (Game scene)
+- **Deleted two test pieces** at the owner's request: the small floating room near the start (x 71..80, y 39..55; 55 tiles, 1 checkpoint) and the whole separate area under the main level (x 140..452, y -138..-61; 1247 tiles and 22 objects: 8 springs, 5 checkpoints, 4 orbs, 4 pegs, 1 breakable platform).
+- **Fill applied** after the owner approved the preview pictures: 4965 cells (183 in closed pockets, 4782 under floors). Every other tile is unchanged.
+- `FillLevelGaps` now looks 13 cells below the lowest tile, so the lowest floor gets its full depth of ground.
+- Checked in Play mode: the start and all 13 remaining checkpoints, no one stuck in ground and no deaths.
+
+## 2026-12-20: Fill Level Gaps, under-floor pass rewritten (applied in the entry above)
 - Fills straight down from the bottom of each floor, up to 8 cells, and leaves 4 cells of headroom above lower routes. Ceilings are told apart from floors by which side is closer to the route. Thin slits are closed, narrow teeth and floating pieces removed. (`FillLevelGaps.cs`)
 - **Fixed in Apply**: the collider is now refreshed after the tiles are placed. Without that the saved scene kept the old outlines, so the level still looked hollow in Play mode.
 - Tried on a temporary copy of the Game scene: 6980 cells (187 in closed pockets, 6793 under floors), none on spikes, semi-solids or ground, none floating, none within 16 cells of an object through air. The real level is unchanged until the owner has seen the pictures and agreed.

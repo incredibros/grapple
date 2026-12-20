@@ -12,7 +12,7 @@ using UnityEngine.Tilemaps;
 //     It stops LowerClearance cells above anything on a lower route, and never fills within RouteClearance of an object.
 //     Thin slits are then closed, and one or two cell wide teeth and floating pieces are removed.
 // Hazard and semi-solid cells are never filled and count as open space, so pits stay pits.
-// Only cells inside PlatformTilemap's bounds are touched, and only PlatformTilemap is written, so routes stay the same.
+// Only PlatformTilemap is written, so routes stay the same.
 // Preview first (cyan boxes in the Scene view), then Apply (one Undo step). The scene must be saved afterwards,
 // because ChunkManager reads the tiles from the saved scene on Start.
 public static class FillLevelGaps
@@ -78,6 +78,7 @@ public static class FillLevelGaps
     {
         platform.CompressBounds();
         BoundsInt b = platform.cellBounds;
+        b.yMin -= FloorDepth + LowerClearance + 1; // room for ground under the level's lowest floor
         int w = b.size.x, h = b.size.y;
         Tilemap half = Find("HalfPlatformTilemap", false);
         List<Tilemap> others = new List<Tilemap>();
