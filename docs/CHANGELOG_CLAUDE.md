@@ -2,6 +2,11 @@
 
 Every change Claude makes, newest first. Each entry: what changed, why, and where.
 
+## 2026-12-20: New Game and Continue on the title screen
+- With a save, the title screen shows Continue and New Game. Without one it shows only New Game.
+- New Game asks "Erase your progress and start over?" first when there is a save (No is selected by default, Esc goes back). Yes clears the checkpoints, crystals, deaths and timer with `SaveSystem.ResetProgress`, keeps the settings, and starts at the beginning. (`MainMenu.cs`, `MainMenuVT.uxml`, `.dialog` in `MainStyles.uss`)
+- The Continue button is still named `Play` in the UXML.
+
 ## 2026-12-20: Tile loader lag fixed
 - **Cause:** at every chunk border `ChunkManager` cleared all tilemaps, put thousands of tiles back one at a time, and the colliders were rebuilt from scratch.
 - **Fix, in place:** only chunks that enter or leave the range are changed, with one `SetTiles` call per tilemap per chunk from arrays made at the start (`ChunkSplitter.GetBatchesInChunk`). Chunks stay loaded until they are one chunk past the range (`unloadMargin`), so going back and forth over a border loads nothing.

@@ -5,9 +5,17 @@
         <ui:Label text="Dark Delvers" display-tooltip-when-elided="true" name="GameTitle" class="header" />
         <ui:VisualElement name="Actions" class="menu">
             <ui:Button text="Play" display-tooltip-when-elided="true" name="Play" class="buttons" />
+            <ui:Button text="New Game" display-tooltip-when-elided="true" name="NewGame" class="buttons" />
             <ui:Button text="Options" display-tooltip-when-elided="true" name="Options" class="buttons" />
             <ui:Button text="Credits" display-tooltip-when-elided="true" name="Credits" class="buttons" />
             <ui:Button text="Quit" display-tooltip-when-elided="true" name="Quit" class="buttons" />
+        </ui:VisualElement>
+        <ui:VisualElement name="NewGameConfirm" class="panel panel--center dialog hidden">
+            <ui:Label text="Erase your progress and start over?" display-tooltip-when-elided="true" name="NewGameQuestion" class="body-text" />
+            <ui:VisualElement class="button-row">
+                <ui:Button text="Yes" display-tooltip-when-elided="true" name="NewGameYes" class="buttons buttons--small" />
+                <ui:Button text="No" display-tooltip-when-elided="true" name="NewGameNo" class="buttons buttons--small" />
+            </ui:VisualElement>
         </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

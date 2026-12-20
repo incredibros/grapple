@@ -64,6 +64,11 @@
     padding: 48px;
 }
 
+/* Small question box that takes the place of a menu */
+.dialog {
+    margin-top: 96px;
+}
+
 /* ---------- Text ---------- */
 .unity-label {
     color: rgba(255, 255, 255, 0.85);
