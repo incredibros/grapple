@@ -12,6 +12,7 @@
 ## Owner's decisions
 - Game title is **Dark Delvers** (productName changed Dec 2026). A missed grapple costs nothing.
 - Rope: approved "tight mode" (no simulation while taut).
+- Tile maps stay as they are (full Grid + HalfGrid). Half-tile conversion was tried and reverted (Dec 2026); don't convert.
 - Owner wants changes applied to the local clone first; pushing to GitHub comes later.
 
 ## Owner's rules

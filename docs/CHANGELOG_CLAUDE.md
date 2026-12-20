@@ -2,6 +2,12 @@
 
 Every change Claude makes, newest first. Each entry: what changed, why, and where.
 
+## 2026-12-20: Owner feedback after play-test
+- **Half-tile conversion and converter tool reverted** at the owner's request. Tile maps stay as before: the full `Grid` and the `HalfGrid` are both used.
+- The `Grappleable` fix on the half tilemaps (`8a7f944`) was reverted with it, so `HalfPlatformTilemap` and `HalfSemiSolidTilemap` are again not grappleable, same as before.
+- Removed the main menu subtitle. (`MainMenuVT.uxml`)
+- Options panel fitted to the 1080p screen: smaller rows and margins, fixed label column, controls shrink to fit, overflow hidden. (`MainStyles.uss`)
+
 ## 2026-12-19: Round 2 (branch `claude/polish-pass-1`, commit 3)
 Type-checked against Unity 2021.3 assemblies; not play-tested yet.
 

@@ -3,7 +3,6 @@
     <ui:VisualElement name="Container" class="container">
         <ui:VisualElement name="Background" class="background" />
         <ui:Label text="Dark Delvers" display-tooltip-when-elided="true" name="GameTitle" class="header" />
-        <ui:Label text="follow the tether" display-tooltip-when-elided="true" name="Subtitle" class="subtitle" />
         <ui:VisualElement name="Actions" class="menu">
             <ui:Button text="Play" display-tooltip-when-elided="true" name="Play" class="buttons" />
             <ui:Button text="Options" display-tooltip-when-elided="true" name="Options" class="buttons" />
