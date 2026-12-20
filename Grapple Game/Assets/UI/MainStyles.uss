@@ -66,13 +66,15 @@
 
 /* Small question box that takes the place of a menu */
 .dialog {
+    width: 1040px;
     margin-top: 96px;
 }
 
 /* ---------- Text ---------- */
+/* Keep text-shadow blur under about 8% of the font size: a wider glow is cut off in a square around each letter */
 .unity-label {
     color: rgba(255, 255, 255, 0.85);
-    text-shadow: 0 0 8px rgba(255, 255, 255, 0.5);
+    text-shadow: 0 0 3px rgba(255, 255, 255, 0.5);
     font-size: 34px;
 }
 
@@ -83,7 +85,7 @@
     white-space: nowrap;
     letter-spacing: 16px;
     color: rgb(255, 255, 255);
-    text-shadow: 0 0 24px rgba(255, 255, 255, 0.9);
+    text-shadow: 0 0 10px rgba(255, 255, 255, 0.9);
 }
 
 .subtitle {
@@ -100,7 +102,7 @@
     -unity-font-style: bold;
     letter-spacing: 10px;
     color: rgb(255, 255, 255);
-    text-shadow: 0 0 18px rgba(255, 255, 255, 0.85);
+    text-shadow: 0 0 7px rgba(255, 255, 255, 0.85);
     margin-bottom: 24px;
 }
 
@@ -134,7 +136,7 @@
     border-width: 2px;
     border-color: rgba(255, 255, 255, 0.35);
     border-radius: 6px;
-    text-shadow: 0 0 8px rgba(255, 255, 255, 0.5);
+    text-shadow: 0 0 3px rgba(255, 255, 255, 0.5);
     transition-property: scale, background-color, border-color, color;
     transition-duration: 0.12s;
 }
@@ -150,7 +152,7 @@
     color: rgb(255, 255, 255);
     border-color: rgb(255, 255, 255);
     background-color: rgba(255, 255, 255, 0.10);
-    text-shadow: 0 0 16px rgba(255, 255, 255, 1);
+    text-shadow: 0 0 4px rgba(255, 255, 255, 1);
 }
 
 .buttons:active {
@@ -187,7 +189,7 @@
 
 .settings-row:focus > .unity-label, .settings-row:hover > .unity-label {
     color: rgb(255, 255, 255);
-    text-shadow: 0 0 14px rgba(255, 255, 255, 1);
+    text-shadow: 0 0 3px rgba(255, 255, 255, 1);
 }
 
 .settings-slider .unity-base-slider__tracker {
@@ -251,7 +253,7 @@ Toggle .unity-toggle__checkmark {
 .counter__value {
     font-size: 56px;
     color: rgb(255, 255, 255);
-    text-shadow: 0 0 12px rgba(255, 255, 255, 0.9);
+    text-shadow: 0 0 4px rgba(255, 255, 255, 0.9);
 }
 
 /* ---------- Pause > Checkpoints list ---------- */

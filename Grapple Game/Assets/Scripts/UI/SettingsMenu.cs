@@ -120,7 +120,7 @@ public class SettingsMenu : MonoBehaviour
             {
                 BackGame();
             }
-            else if (menu.name == "MainMenuScreen")
+            else if (menu.name == "MainMenuScreen" && !mainMenu.CloseConfirm())
             {
                 LoadScreen();
             }

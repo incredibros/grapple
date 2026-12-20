@@ -190,6 +190,8 @@ public class PauseMenu : MonoBehaviour
         pauseVE.style.display = DisplayStyle.None;
         Time.timeScale = 1f;
         MainMenu.GameIsPaused = false;
+        // Save now: once the scene unloads the player is already gone and there is nothing left to save
+        if (SaveSystem.Current != null) SaveSystem.Current.SaveCurrentRun();
         SceneManager.LoadScene("MainMenu");
     }
     #endregion

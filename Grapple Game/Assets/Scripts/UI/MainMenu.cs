@@ -24,6 +24,7 @@ public class MainMenu : MonoBehaviour
     VisualElement confirmPanel;
     Button confirmYesButton;
     Button confirmNoButton;
+    int confirmClosedFrame = -1;
 
     void Awake()
     {
@@ -130,9 +131,18 @@ public class MainMenu : MonoBehaviour
     void CancelNewGame() => ShowConfirm(false);
 
     // Esc or the controller's back button
-    void OnCancel(NavigationCancelEvent evt)
+    void OnCancel(NavigationCancelEvent evt) => CloseConfirm();
+
+    // True if Esc was used up by closing the "Erase your progress?" box.
+    // SettingsMenu asks first, because Esc on the title screen also opens the options
+    public bool CloseConfirm()
     {
-        if (confirmPanel.style.display == DisplayStyle.Flex) CancelNewGame();
+        if (confirmPanel.style.display == DisplayStyle.Flex)
+        {
+            CancelNewGame();
+            confirmClosedFrame = Time.frameCount;
+        }
+        return confirmClosedFrame == Time.frameCount;
     }
 
     void OptionsGame()

@@ -2,6 +2,11 @@
 
 Every change Claude makes, newest first. Each entry: what changed, why, and where.
 
+## 2026-12-20: Menu fixes found while testing the web build
+- **Fixed:** going back to the title screen before the first checkpoint did not save, so Continue was missing. The pause menu now saves before it leaves. (`PauseMenu.cs`)
+- **Fixed:** Esc in the "Erase your progress?" box also opened the options. (`MainMenu.CloseConfirm`, `SettingsMenu.OnMenuDown`)
+- **Fixed:** the text glow was cut off in a square around each letter. The glow is now smaller. The question box is wider, so the question fits on one line. (`MainStyles.uss`)
+
 ## 2026-12-20: Play-through pass
 - Tested in Play mode with a script that uses the game's own controls. All 13 checkpoints: safe landing, player in the middle of the screen. 14 of 14 springs launch and give the grapple back. 9 of 9 breakable platforms break and come back. 47 of 47 swings under filled ceilings attach, and the player never ends up inside a wall.
 - An automatic player, retrying from where it got to, finished 9 of the 12 stretches between checkpoints. Not finished by it, so these need a person: (196.5, 14.5) to (226.5, 25.5), (320.5, 4.5) to (322.5, 28.5), and (412.5, 32.5) to (457.5, 22.5).
