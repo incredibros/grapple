@@ -2,6 +2,13 @@
 
 Every change Claude makes, newest first. Each entry: what changed, why, and where.
 
+## 2026-12-20: The editor shows the same look as Play mode
+- New `Editor/EditorFlatLook.cs` draws the edges, semi-solid strips, objects and player in the Scene view with the same code as Play mode, on hidden stand-ins that are never saved and are removed before Play. Painted tiles show at once, ground edges follow about 0.15 s later, and placed, moved or deleted objects update by themselves.
+- The level's tilemaps use new materials in `Assets/Graphics/FlatLook`, and the camera background is saved as the dark game background.
+- Menu `Tools > Dark Delvers > Flat Look`: Show in Editor (on/off), Refresh, and Set Up Tilemaps in This Scene (for new levels).
+- Not covered: the glow (Play mode only), prefabs opened on their own, and icons in the Tile Palette and Project window.
+- Checked: pictures of 4 spots match Play mode, opening the level does not mark it as changed, nothing generated is saved, and clicking and box select work on objects.
+
 ## 2026-12-20: Floor springs give the grapple back
 - Springs made from the Spring prefab (all 14 in the level, all pointing up) now give the grapple back when they launch you, if it was used, like landing does. (`PlayerMovement.OnSpringActivated`)
 - Springs with a `Spring` component are unchanged: they follow their own `refillGrapple` checkbox, on by default.

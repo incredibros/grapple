@@ -29,17 +29,26 @@ public class WireframeObjects : MonoBehaviour
         Material material = WireframeLevel.FindLineMaterial();
         foreach (SpriteRenderer sr in FindObjectsOfType<SpriteRenderer>(true))
         {
-            if (sr.GetComponent<WireframeObjects>() != null) continue;
-            // Don't skip children of a Tilemap: every placed prefab is a child of Grid/ExtraTilemap
-            if (sr.GetComponentInParent<Ghost>() != null) continue;      // filled by OutlineGhost when it spawns
-            if (sr.color.a <= 0.01f) continue;                           // invisible holders (e.g. the spring root)
-            if (sr.sprite == null) continue;
-            if (sr.bounds.size.magnitude > maxObjectSize) continue;      // big background art stays as it is
-
-            Shape shape = PickShape(sr);
-            WireframeObjects w = sr.gameObject.AddComponent<WireframeObjects>();
-            w.Init(sr, shape, material);
+            if (sr.GetComponent<WireframeObjects>() != null || !ShouldDraw(sr)) continue;
+            Attach(sr, sr.gameObject, material);
         }
+    }
+
+    public static bool ShouldDraw(SpriteRenderer sr)
+    {
+        // Don't skip children of a Tilemap: every placed prefab is a child of Grid/ExtraTilemap
+        if (sr.GetComponentInParent<Ghost>() != null) return false;  // filled by OutlineGhost when it spawns
+        if (sr.color.a <= 0.01f) return false;                       // invisible holders (e.g. the spring root)
+        if (sr.sprite == null) return false;
+        return sr.bounds.size.magnitude <= maxObjectSize;            // big background art stays as it is
+    }
+
+    // Draws sr's shape on holder: the sprite's own object in Play mode, a hidden stand-in in the editor
+    public static WireframeObjects Attach(SpriteRenderer sr, GameObject holder, Material material)
+    {
+        WireframeObjects w = holder.AddComponent<WireframeObjects>();
+        w.Init(sr, PickShape(sr), material);
+        return w;
     }
 
     // The dash trail: the player's shape in one solid color that fades with the ghost's sprite color
@@ -211,7 +220,9 @@ public class WireframeObjects : MonoBehaviour
     }
 
     // Follow the sprite: on/off and color (orbs gray when used, crumbling platforms red while crumbling, etc.)
-    void LateUpdate()
+    void LateUpdate() => Refresh();
+
+    public void Refresh()
     {
         if (sr == null) return;
         bool visible = sr.enabled && sr.gameObject.activeInHierarchy;

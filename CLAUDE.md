@@ -51,9 +51,12 @@
 
 ## UI
 - One stylesheet, `Assets/UI/MainStyles.uss`, with the design tokens in its header comment. Use its classes; avoid inline styles in UXML. Scripts find elements by `name`, so keep names when restyling.
-- The flat solid-color look is runtime-only (`WireframeLevel.cs`, `WireframeObjects.cs`; the names are from the earlier outline look); scene tile art is untouched. Change colors only in `LevelPalette.cs`.
+- The flat solid-color look is drawn by `WireframeLevel.cs` and `WireframeObjects.cs` (named after the earlier outline look). Change colors only in `LevelPalette.cs`.
+- Outside Play mode `Editor/EditorFlatLook.cs` draws the same thing with the same methods, on stand-ins under one HideAndDontSave holder. Keep new visuals in those shared methods so editor and game stay the same.
+- In the editor, hide old sprites with a clear `_Color` property block, not `forceRenderingOff`: that also makes them impossible to click in the Scene view.
+- The owner's editor has some layers locked (Layers menu), including the player sprite's, so the player can only be selected in the Hierarchy.
 - Draw order: ground edges -2, rope -1, tiles 0, object fills and edges 1 and 2, player 2 to 4. Ground edges must stay below the fills, or lines show inside the ground.
-- `WireframeObjects.cs` draws the player, aim line and prefabs as solid shapes, and hides their sprites in Play mode only, so the editor still shows the old art. Placed prefabs are children of `Grid/ExtraTilemap`: never skip objects just because a parent is a Tilemap or Grid.
+- `WireframeObjects.cs` draws the player, aim line and prefabs as solid shapes, and hides their sprites. Placed prefabs are children of `Grid/ExtraTilemap`: never skip objects just because a parent is a Tilemap or Grid.
 - The player sprite has empty space around it; use the collider for the player's real size.
 - `Tools > Dark Delvers > Fill Level Gaps` (Preview / Apply) fills hollow ground in `PlatformTilemap`. The tuning constants are at the top of the under-floor section. Floors and ceilings were applied to the Game scene on 2026-12-20 with the owner's yes; a new run still suggests 69 unapproved floor cells. Preview and ask again before any new Apply.
 - After changing tiles from an editor script, call `TilemapCollider2D.ProcessTilemapChanges()` and then `CompositeCollider2D.GenerateGeometry()` before saving: the wireframe draws the collider paths stored in the scene.

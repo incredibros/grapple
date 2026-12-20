@@ -8,7 +8,8 @@ using UnityEngine.Tilemaps;
 // are no lines inside the ground where full and half tiles meet. The camera background goes dark.
 // Semi-solid tilemaps are drawn as strips of one fixed height along the top of each run of tiles, so full-size and
 // half-size semi-solids look the same.
-// Nothing in the scene is changed on disk; turn it off by setting Enabled = false. Colors are in LevelPalette.
+// Turn it off by setting Enabled = false. Colors are in LevelPalette.
+// In the editor, Editor/EditorFlatLook draws the same thing outside Play mode with the methods below.
 // Objects (checkpoints, springs, orbs, the player...) are handled by WireframeObjects.
 public class WireframeLevel : MonoBehaviour
 {
@@ -39,40 +40,16 @@ public class WireframeLevel : MonoBehaviour
     void Build()
     {
         Material material = FindLineMaterial();
-        int hazardLayer = LayerMask.NameToLayer("Hazard");
-        int semiSolidLayer = LayerMask.NameToLayer("SemiSolid");
-
         foreach (TilemapRenderer tr in FindObjectsOfType<TilemapRenderer>())
         {
-            CompositeCollider2D composite = tr.GetComponent<CompositeCollider2D>();
-            if (composite == null) continue;
+            if (tr.GetComponent<CompositeCollider2D>() == null) continue;
 
-            int layer = tr.gameObject.layer;
             GameObject holder = new GameObject("Wireframe");
             holder.transform.SetParent(tr.transform, false);
+            BuildTilemap(tr, holder.transform, material);
 
-            if (layer == semiSolidLayer)
-            {
-                BuildSemiSolidStrips(tr.GetComponent<Tilemap>(), holder.transform, material, tr);
-                tr.enabled = false;   // hide the tile art; colliders are untouched
-                continue;
-            }
-
-            Color fill = layer == hazardLayer ? LevelPalette.hazard : LevelPalette.ground;
-            Color edge = layer == hazardLayer ? LevelPalette.Edge(fill) : LevelPalette.groundEdge;
-            tr.sharedMaterial = FlatMaterial(fill);
-
-            if (composite.pathCount == 0) composite.GenerateGeometry();
-
-            for (int p = 0; p < composite.pathCount; p++)
-            {
-                Vector2[] points = new Vector2[composite.GetPathPointCount(p)];
-                composite.GetPath(p, points);
-                if (points.Length < 2) continue;
-                LineRenderer line = MakeLine("Path " + p, holder.transform, points, true, edge, material, tr);
-                line.widthMultiplier = groundEdgeWidth;
-                line.sortingOrder = edgeOrder;
-            }
+            if (IsSemiSolid(tr)) tr.enabled = false;   // hide the tile art; colliders are untouched
+            else tr.sharedMaterial = FlatMaterial(FillColor(tr));
         }
 
         Camera cam = Camera.main;
@@ -83,11 +60,44 @@ public class WireframeLevel : MonoBehaviour
         }
     }
 
+    public static bool IsSemiSolid(TilemapRenderer tr) => tr.gameObject.layer == LayerMask.NameToLayer("SemiSolid");
+
+    public static Color FillColor(TilemapRenderer tr)
+    {
+        if (IsSemiSolid(tr)) return LevelPalette.semiSolid;
+        return tr.gameObject.layer == LayerMask.NameToLayer("Hazard") ? LevelPalette.hazard : LevelPalette.ground;
+    }
+
+    // Everything that is drawn besides the tiles themselves: edge lines, or the strips of a semi-solid tilemap
+    public static void BuildTilemap(TilemapRenderer tr, Transform holder, Material material)
+    {
+        if (IsSemiSolid(tr))
+        {
+            BuildSemiSolidStrips(tr.GetComponent<Tilemap>(), holder, material, tr);
+            return;
+        }
+
+        CompositeCollider2D composite = tr.GetComponent<CompositeCollider2D>();
+        Color fill = FillColor(tr);
+        Color edge = fill == LevelPalette.ground ? LevelPalette.groundEdge : LevelPalette.Edge(fill);
+        if (composite.pathCount == 0) composite.GenerateGeometry();
+
+        for (int p = 0; p < composite.pathCount; p++)
+        {
+            Vector2[] points = new Vector2[composite.GetPathPointCount(p)];
+            composite.GetPath(p, points);
+            if (points.Length < 2) continue;
+            LineRenderer line = MakeLine("Path " + p, holder, points, true, edge, material, tr);
+            line.widthMultiplier = groundEdgeWidth;
+            line.sortingOrder = edgeOrder;
+        }
+    }
+
     // Merge each row's neighbouring semi-solid tiles into one strip along the top of the cells
     static void BuildSemiSolidStrips(Tilemap map, Transform parent, Material material, Renderer sortFrom)
     {
         if (map == null) return;
-        map.CompressBounds();
+        if (Application.isPlaying) map.CompressBounds();   // in the editor this would change the scene
         BoundsInt b = map.cellBounds;
         Vector3 cell = map.layoutGrid.cellSize;
         int count = 0;
@@ -195,6 +205,7 @@ public class WireframeLevel : MonoBehaviour
         Shader shader = Resources.Load<Shader>("DarkDelversFlatColor");
         if (shader == null) shader = Shader.Find("Sprites/Default");
         m = new Material(shader) { color = color };
+        if (!Application.isPlaying) m.hideFlags = HideFlags.HideAndDontSave;
         flatMaterials[color] = m;
         return m;
     }
