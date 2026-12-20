@@ -12,6 +12,7 @@
 ## Owner's decisions
 - Game title is **Dark Delvers** (productName changed Dec 2026). A missed grapple costs nothing.
 - 2026-12: the owner chose Celeste's run model for good (`PlayerMovement.RunMovement`, values under Celeste Run in `PlayerData`). `SwingMovement` is the original force code, used only while swinging. Pulls keep their speed for `pullKeepTime` with no direction held. In the `accels` list only index 2 (Swing) and 4 (Pull, dash trail timing) are used; don't reorder it. The earlier momentum system was removed at the owner's request; don't add forces on top without asking.
+- 2026-12: the owner also asked for Celeste's jump and fall: half gravity at the jump peak, fall speed 13 (20 holding down), 3-frame jump delay, corner correction, wall slide that starts slow. `LimitFallSpeed` caps falling by lowering `gravityScale`, so the real speed is exactly the limit.
 - Rope: approved "tight mode" (no simulation while taut).
 - Tile maps stay as they are (full Grid + HalfGrid). Half-tile conversion was tried and reverted (Dec 2026); don't convert.
 - Owner wants changes applied to the local clone first, and pushed only when they say so. Work goes on `claude/polish-pass-1`, never straight to `main`.
@@ -35,6 +36,7 @@
 
 ## Timers
 - Most timers in `PlayerMovement.Timers` are **ints counted in FixedUpdate frames** (coyote, buffers, delays, cooldown). `accelTime` is in seconds.
+- `PlayerInput` normalizes the move input: a keyboard diagonal is 0.7, 0.7, so never compare an axis with exactly 1 or -1.
 
 ## Event gotchas
 - `OnGrappleButtonUp` = button lifted. `OnGrappleRelease` = grapple actually let go (after the release delay). Rope and animation listen to `OnGrappleRelease`. Do not detach visuals on button up.

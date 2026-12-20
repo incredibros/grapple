@@ -38,15 +38,29 @@ public class PlayerData : ScriptableObject
 	public int jumpBufferTime;
 	public int lateralBufferTime;
 	public int jumpDelayTime;
+	[Tooltip("If your head clips the edge of a ceiling by up to this much, you are nudged around it. 0 = off. Celeste: 4 pixels")]
+	public float cornerCorrection = 0.3f;
 	[Space(5)]
 	public float gravityScale;
 	public float fallGravityMultiplier;
+	[Tooltip("Gravity is multiplied by this at the top of a jump while you hold jump. Celeste: 0.5")]
+	public float peakGravityMultiplier = 0.5f;
+	[Tooltip("The top of a jump is when your up or down speed is below this. Celeste: 40")]
+	public float peakSpeed = 4f;
+	[Tooltip("Fastest normal fall")]
 	public float maxFallSpeed;
+	[Tooltip("Fastest fall while holding down")]
+	public float maxFastFallSpeed = 20f;
+	[Tooltip("How fast the limit moves between the two speeds above, in speed per second. Celeste: 300")]
+	public float fastFallLimitChange = 30f;
 	public float fastFallMultiplier;
 	[Space(5)]
 	public float wallSlideGravityMultiplier;
+	[Tooltip("Slide speed limit when you grab a wall. It rises to the max below over Wall Slide Time")]
 	public float startWallSlideSpeed;
 	public float maxWallSlideSpeed;
+	[Tooltip("Seconds of sliding until the limit reaches the max. Celeste: 1.2")]
+	public float wallSlideTime = 1.2f;
 	
 	[Header("Checks")]
 	public Vector2 groundCheckPoint;

@@ -12,6 +12,7 @@ public class PlayerMovement : PlayerSystem
 	
 	Rigidbody2D rb;
 	DistanceJoint2D joint;
+	BoxCollider2D box;
 
     PlayerStates state = new PlayerStates();
 	Timers timer = new Timers();
@@ -34,6 +35,9 @@ public class PlayerMovement : PlayerSystem
 	Camera cam;
 
 	Vector2 lastVelocity;
+	bool jumpHeld;
+	float fallLimit;       // current fall speed limit, moves between the normal and fast fall speeds
+	float slideTime;       // how long you have been sliding down a wall
 	bool pendingRelease;   // grapple button was let go during the release delay; release as soon as it ends
 
 	Vector2 pitonStartPos;
@@ -48,6 +52,7 @@ public class PlayerMovement : PlayerSystem
 
         rb = GetComponent<Rigidbody2D>();
 		joint = GetComponent<DistanceJoint2D>();
+		box = GetComponent<BoxCollider2D>();
 	}
 
 	void Start()
@@ -66,6 +71,7 @@ public class PlayerMovement : PlayerSystem
 			ReleaseGrapple();
 		LateralMovement();
 		Gravity();
+		CornerCorrection();
 	}
 	
 	void Update()
@@ -155,8 +161,8 @@ public class PlayerMovement : PlayerSystem
 		if (rb.velocity.y < -0.001f && !state.isHanging)
 		{
 			state.isFalling = true;
-			if (moveInput.y == -1)
-			 	state.isFastFalling = true;
+			// Diagonal input is about 0.7, so don't compare with exactly -1
+			state.isFastFalling = moveInput.y < -0.5f;
 		}
 		else
 		{
@@ -177,14 +183,8 @@ public class PlayerMovement : PlayerSystem
 		if (state.onWall[1])
 			timer.wallCoyote[1] = player.data.wallCoyoteTime;
 		
-		if (state.isClinging && state.isFalling && !state.isHanging)
-		{
-			if (!state.isSliding)
-				rb.velocity = new Vector2(rb.velocity.x, Mathf.Max(rb.velocity.y, -player.data.maxWallSlideSpeed));
-			state.isSliding = true;
-		}
-		else
-			state.isSliding = false;
+		// Holding down lets you drop past the wall instead of sliding, like in Celeste
+		state.isSliding = state.isClinging && state.isFalling && !state.isFastFalling && !state.isHanging;
 	}
 
 	bool CheckForWalls(int dir)
@@ -317,21 +317,56 @@ public class PlayerMovement : PlayerSystem
 	#region Gravity
 	void Gravity()
 	{
+		slideTime = state.isSliding ? slideTime + Time.fixedDeltaTime : 0f;
+
 		if (state.isFalling && !state.isHanging)
 		{
 			rb.gravityScale = player.data.gravityScale * (!state.isSliding ? player.data.fallGravityMultiplier : player.data.wallSlideGravityMultiplier);
 			rb.gravityScale *= state.isFastFalling ? player.data.fastFallMultiplier : 1;
-			rb.velocity = new Vector2(rb.velocity.x, Mathf.Max(rb.velocity.y, !state.isSliding ? -player.data.maxFallSpeed : -player.data.maxWallSlideSpeed));
+			rb.gravityScale *= AtJumpPeak() ? player.data.peakGravityMultiplier : 1;
+			LimitFallSpeed();
 			state.isJumping = false;
 		}
 		else
-			rb.gravityScale = player.data.gravityScale;
+		{
+			fallLimit = player.data.maxFallSpeed;
+			rb.gravityScale = player.data.gravityScale * (AtJumpPeak() ? player.data.peakGravityMultiplier : 1);
+		}
+	}
+
+	// Half gravity at the top of a jump while jump is held, so you hang there for a moment
+	bool AtJumpPeak()
+	{
+		return jumpHeld && !state.onGround && !state.isGrappled && !state.isSliding && !state.isFastFalling
+			&& Mathf.Abs(rb.velocity.y) < player.data.peakSpeed;
+	}
+
+	void LimitFallSpeed()
+	{
+		fallLimit = Mathf.MoveTowards(fallLimit, state.isFastFalling ? player.data.maxFastFallSpeed : player.data.maxFallSpeed,
+			player.data.fastFallLimitChange * Time.fixedDeltaTime);
+		float limit = state.isSliding
+			? Mathf.Lerp(player.data.startWallSlideSpeed, player.data.maxWallSlideSpeed, slideTime / player.data.wallSlideTime)
+			: fallLimit;
+
+		float gravityStep = -Physics2D.gravity.y * Time.fixedDeltaTime;   // speed gained per step at gravity scale 1
+		float room = limit + rb.velocity.y;
+		if (room >= 0f)
+			rb.gravityScale = Mathf.Min(rb.gravityScale, room / gravityStep);
+		else
+		{
+			// Already faster than the limit (after a pull or grabbing a wall): brake to it quickly, not instantly
+			float brake = player.data.gravityScale * player.data.fallGravityMultiplier * gravityStep;
+			rb.gravityScale = 0f;
+			rb.velocity = new Vector2(rb.velocity.x, Mathf.MoveTowards(rb.velocity.y, -limit, brake));
+		}
 	}
 	#endregion
 
     #region Jump
 	void OnJumpButtonDown()
     {
+		jumpHeld = true;
 		// Grapple jump: pressing jump while swinging lets go with a speed boost
 		if (state.isGrappled && !state.isFrozen && !state.onGround)
 		{
@@ -394,8 +429,39 @@ public class PlayerMovement : PlayerSystem
 		state.isPulling = dir != 0 ? false : state.isPulling;
 	}
 
+	// Celeste's corner correction: when your head would clip the edge of a ceiling, move you sideways around it.
+	// Only solid ground counts, so semi-solids and crumbling platforms can still be jumped through
+	void CornerCorrection()
+	{
+		if (player.data.cornerCorrection <= 0f || rb.velocity.y <= 0.01f || state.isGrappled) return;
+
+		float rise = rb.velocity.y * Time.fixedDeltaTime + 0.02f;
+		if (!HeadBlocked(0f, rise)) return;
+
+		// Try the way you are moving first, smallest nudge first
+		float way = Mathf.Abs(rb.velocity.x) > 0.01f ? rb.velocity.x : moveInput.x;
+		int first = way < 0f ? -1 : 1;
+		const float step = 0.05f;
+		foreach (int dir in new int[] { first, -first })
+			for (float shift = step; shift <= player.data.cornerCorrection + 0.001f; shift += step)
+				if (!HeadBlocked(shift * dir, rise))
+				{
+					rb.position += shift * dir * Vector2.right;
+					return;
+				}
+	}
+
+	// Is there solid ground in the player's space, or just above the head, when moved sideways by this much?
+	bool HeadBlocked(float shift, float rise)
+	{
+		Vector2 size = box.size - new Vector2(0.02f, 0.1f);
+		Vector2 center = rb.position + box.offset + new Vector2(shift, 0.05f + rise * 0.5f);
+		return Physics2D.OverlapBox(center, size + rise * Vector2.up, 0f, player.data.ceilingLayer);
+	}
+
 	void OnJumpButtonUp()
 	{
+		jumpHeld = false;
 		if (state.isJumping && !state.isFalling)
 		 	rb.AddForce(rb.velocity.y * (1 - player.data.jumpCutMultiplier) * Vector2.down, ForceMode2D.Impulse); 
 		state.isJumping = false;

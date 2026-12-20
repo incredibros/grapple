@@ -2,6 +2,17 @@
 
 Every change Claude makes, newest first. Each entry: what changed, why, and where.
 
+## 2026-12-20: Celeste's jump and fall feel (owner's request)
+All values are in `PlayerData` under Jump.
+- **Top of a jump:** gravity is halved while you hold jump and move up or down slower than 4 (`peakGravityMultiplier`, `peakSpeed`). Not while grappled, sliding or holding down. A held jump goes 2.51 high instead of 2.32 and stays near the top for 0.30 s instead of 0.20. A tapped jump is unchanged.
+- **Fall speed:** 13 normally, 20 while holding down (`maxFastFallSpeed`). The limit moves between them at 30 per second, so letting go of down slows you back to 13. After a pull that goes faster than the limit you brake to it instead of stopping at it at once.
+- **Fast fall fix:** holding down together with left or right now counts. It needed exactly straight down before.
+- **Jump again sooner:** `jumpDelayTime` 12 to 3 frames. A jump pressed 0.04 to 0.2 s after a ground jump beside a wall was ignored; now it gives a wall jump. Pressing jump as fast as possible gave no mid-air jumps.
+- **Corner correction:** if your head would clip the edge of solid ground by up to 0.3, you are moved sideways around it (`cornerCorrection`, 0 = off). Uses `ceilingLayer`, so semi-solids and crumbling platforms are not affected.
+- **Wall slide:** starts at 2.5 and rises to 13 over 1.2 s (`startWallSlideSpeed`, `maxWallSlideSpeed`, `wallSlideTime`). Grabbing a wall while falling brakes you to about 4 in 0.12 s; before it was 15. Holding down skips the slide.
+- The automatic player still finishes the 9 stretches it could finish before. Springs (14) and crumbling platforms (9) work as before.
+- `Build/` was rebuilt with this change.
+
 ## 2026-12-20: Celeste movement kept, switch removed, pull keeps its speed (owner's request)
 - Removed the `celesteRun` switch and the old run code (`FindAcceleration`). `LateralMovement` now picks between `RunMovement` (Celeste) and `SwingMovement` (the original force, only for swinging). The original is still in git at v0.1.87.
 - **Pull fix:** for 1 second after a pull (`pullKeepTime`) you keep its speed without holding a direction: it eases down to top speed and stays there. Steering against it brakes as usual, and on the ground you slide to a stop. Before, letting go of the keys killed the pull almost at once.

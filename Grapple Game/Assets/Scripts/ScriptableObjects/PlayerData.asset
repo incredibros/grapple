@@ -27,14 +27,20 @@ MonoBehaviour:
   wallCoyoteTime: 3
   jumpBufferTime: 5
   lateralBufferTime: 5
-  jumpDelayTime: 12
+  jumpDelayTime: 3
+  cornerCorrection: 0.3
   gravityScale: 4
   fallGravityMultiplier: 2
-  maxFallSpeed: 20
+  peakGravityMultiplier: 0.5
+  peakSpeed: 4
+  maxFallSpeed: 13
+  maxFastFallSpeed: 20
+  fastFallLimitChange: 30
   fastFallMultiplier: 2
   wallSlideGravityMultiplier: 0.4
   startWallSlideSpeed: 2.5
-  maxWallSlideSpeed: 15
+  maxWallSlideSpeed: 13
+  wallSlideTime: 1.2
   groundCheckPoint: {x: 0, y: -0.55}
   groundCheckSize: {x: 0.44, y: 0.1}
   groundLayer:
