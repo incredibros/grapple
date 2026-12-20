@@ -1,12 +1,22 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" xsi="http://www.w3.org/2001/XMLSchema-instance" engine="UnityEngine.UIElements" editor="UnityEditor.UIElements" noNamespaceSchemaLocation="../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
     <Style src="project://database/Assets/UI/MainStyles.uss?fileID=7433441132597879392&amp;guid=ba0bc3b172effc44d9df3879b20a58f2&amp;type=3#MainStyles" />
     <ui:VisualElement name="Container" class="container">
-        <ui:Label text="100" display-tooltip-when-elided="true" name="Crystal" style="position: absolute; top: 118px; left: 1616px; font-size: 100px; color: rgb(255, 255, 255);" />
-        <ui:VisualElement name="Background" class="background" style="background-color: rgba(0, 0, 0, 0.59);" />
-        <ui:Label text="Pause" display-tooltip-when-elided="true" name="PauseTitle" class="header" />
-        <ui:Button text="Resume" display-tooltip-when-elided="true" name="Resume" class="buttons" style="-unity-text-align: middle-center; margin-top: 150px; margin-right: 0; margin-left: 0; padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-bottom: 25px;" />
-        <ui:Button text="Restart" display-tooltip-when-elided="true" name="Restart" class="buttons" style="margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 10px;" />
-        <ui:Button text="Options" display-tooltip-when-elided="true" name="Options" class="buttons" style="padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-right: 0; margin-bottom: 0; margin-left: 0; margin-top: 10px;" />
-        <ui:Button text="Main Menu" display-tooltip-when-elided="true" name="MainMenu" class="buttons" style="padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-left: 0; margin-bottom: 0; margin-right: 0; margin-top: 10px;" />
+        <ui:VisualElement name="Background" class="background background--dim" />
+        <ui:VisualElement name="CrystalCounter" class="counter counter--corner">
+            <ui:VisualElement class="counter__icon" />
+            <ui:Label text="0" display-tooltip-when-elided="true" name="Crystal" class="counter__value" />
+        </ui:VisualElement>
+        <ui:Label text="Paused" display-tooltip-when-elided="true" name="PauseTitle" class="page-title" />
+        <ui:VisualElement name="Actions" class="menu">
+            <ui:Button text="Resume" display-tooltip-when-elided="true" name="Resume" class="buttons" />
+            <ui:Button text="Restart" display-tooltip-when-elided="true" name="Restart" class="buttons" />
+            <ui:Button text="Options" display-tooltip-when-elided="true" name="Options" class="buttons" />
+            <ui:Button text="Checkpoints" display-tooltip-when-elided="true" name="Checkpoints" class="buttons" />
+            <ui:Button text="Main Menu" display-tooltip-when-elided="true" name="MainMenu" class="buttons" />
+        </ui:VisualElement>
+        <ui:VisualElement name="CheckpointPanel" class="menu hidden">
+            <ui:ScrollView name="CheckpointList" class="checkpoint-list" />
+            <ui:Button text="Back" display-tooltip-when-elided="true" name="CheckpointBack" class="buttons" />
+        </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

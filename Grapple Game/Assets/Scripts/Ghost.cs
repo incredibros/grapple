@@ -16,6 +16,7 @@ public class Ghost : MonoBehaviour
 
     void Start()
     {
+        WireframeObjects.OutlineGhost(sprite);
         StartCoroutine(FadeAlphaOverTime(0f, alphaTime));
     }
 

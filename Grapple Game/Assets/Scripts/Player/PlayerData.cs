@@ -14,6 +14,20 @@ public class PlayerData : ScriptableObject
 	public float moveSpeed;
 	public float velPower;
 
+	[Header("Celeste Run (numbers scaled so Celeste's top speed of 90 = moveSpeed 9)")]
+	[Tooltip("How fast you reach top speed, turn and stop, in speed per second. Celeste: 1000")]
+	public float runAccel = 100f;
+	[Tooltip("How fast you slow down to top speed while over it and holding that way. Celeste: 400")]
+	public float runReduce = 40f;
+	[Tooltip("Both values above are multiplied by this in the air. Celeste: 0.65")]
+	public float airMult = 0.65f;
+	[Tooltip("Sideways speed added by a jump in the direction you hold. Wall jumps leave at moveSpeed + this. Celeste: 40")]
+	public float jumpHBoost = 4f;
+	[Tooltip("Fixed frames after a wall jump in which you keep moving away from the wall. Celeste: 0.16 s")]
+	public int wallJumpForceTime = 8;
+	[Tooltip("Seconds after a pull in which you keep its speed without holding a direction")]
+	public float pullKeepTime = 1f;
+
 	[Header("Jump")]
 	public float jumpForce;
 	public Vector2 wallJumpForce;
@@ -24,15 +38,29 @@ public class PlayerData : ScriptableObject
 	public int jumpBufferTime;
 	public int lateralBufferTime;
 	public int jumpDelayTime;
+	[Tooltip("If your head clips the edge of a ceiling by up to this much, you are nudged around it. 0 = off. Celeste: 4 pixels")]
+	public float cornerCorrection = 0.3f;
 	[Space(5)]
 	public float gravityScale;
 	public float fallGravityMultiplier;
+	[Tooltip("Gravity is multiplied by this at the top of a jump while you hold jump. Celeste: 0.5")]
+	public float peakGravityMultiplier = 0.5f;
+	[Tooltip("The top of a jump is when your up or down speed is below this. Celeste: 40")]
+	public float peakSpeed = 4f;
+	[Tooltip("Fastest normal fall")]
 	public float maxFallSpeed;
+	[Tooltip("Fastest fall while holding down")]
+	public float maxFastFallSpeed = 20f;
+	[Tooltip("How fast the limit moves between the two speeds above, in speed per second. Celeste: 300")]
+	public float fastFallLimitChange = 30f;
 	public float fastFallMultiplier;
 	[Space(5)]
 	public float wallSlideGravityMultiplier;
+	[Tooltip("Slide speed limit when you grab a wall. It rises to the max below over Wall Slide Time")]
 	public float startWallSlideSpeed;
 	public float maxWallSlideSpeed;
+	[Tooltip("Seconds of sliding until the limit reaches the max. Celeste: 1.2")]
+	public float wallSlideTime = 1.2f;
 	
 	[Header("Checks")]
 	public Vector2 groundCheckPoint;
@@ -61,6 +89,29 @@ public class PlayerData : ScriptableObject
 	public AnimationCurve reelVelocityChangeLerp;
 	[Space(5)]
 	public int releaseDelayTime;
+	[Tooltip("Fixed frames after a grapple or pull before you can grapple or pull again")]
+	public int grappleCooldownTime = 6;
+	[Tooltip("If true, a grapple that misses does not use up your grapple charge")]
+	public bool keepGrappleOnMiss = true;
+
+	[Header("Freeze Frames (seconds, real time)")]
+	public float grappleStartFreeze = 0.033f;
+	public float grappleEndFreeze = 0.017f;
+	public float pullStartFreeze = 0.05f;
+
+	[Header("Grapple Jump")]
+	[Tooltip("Extra speed multiplier when you press jump to let go of the grapple")]
+	public float grappleJumpBoost = 0.2f;
+	[Tooltip("Upward velocity added by a grapple jump")]
+	public float grappleJumpLift = 4f;
+	[Tooltip("Fixed frames after letting go in which a jump still counts as a grapple jump")]
+	public int grappleJumpWindow = 6;
+
+	[Header("Steering During Pull/Reel")]
+	[Tooltip("How much you can steer sideways while being pulled or reeled")]
+	public float pullSteerSpeed = 3f;
+	[Tooltip("Max seconds a reel can last before it gives up (stops getting stuck on walls)")]
+	public float maxReelTime = 2f;
 	[Space(5)]
 	public LayerMask grappleLayers;
 	public LayerMask nonGrappleLayer;
@@ -106,6 +157,7 @@ public class PlayerData : ScriptableObject
 	public GameObject gunShotEffectPrefab;
 
 	[Header("Accelerations and Decelerations")]
+	[Tooltip("Running uses Celeste Run above. Only Swing, and the Pull curve for the dash trail, are still used here")]
 	public List<AccelInfo> accels;
 }
 

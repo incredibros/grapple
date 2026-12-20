@@ -9,6 +9,7 @@ public class PlayerDeath : PlayerSystem
     Transform cam;
 
     bool died = false;
+    Vector3 startPosition;   // where the level begins, for dying before the first checkpoint
 
     float shakeDuration = 0.2f;
     float shakeMagnitude = 0.15f;
@@ -16,6 +17,7 @@ public class PlayerDeath : PlayerSystem
     void Start()
     {
         cam = Camera.main.transform;
+        startPosition = transform.position;
     }
 
     #region Event Handlers
@@ -68,7 +70,7 @@ public class PlayerDeath : PlayerSystem
         }
         else
         {
-            transform.position = Vector2.zero;
+            transform.position = startPosition;
         }
 
         SetPlayerVisibility(true);

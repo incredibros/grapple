@@ -42,7 +42,9 @@ public class PlayerInput : PlayerSystem
 	#region Input System (New)
 	public void OnMove(InputAction.CallbackContext context)
 	{
-		if (!canMove || MainMenu.GameIsPaused)
+		// Movement input is still forwarded while paused (movement ignores it while paused anyway),
+		// so a key released during the pause menu doesn't stay "held" after resuming
+		if (!canMove)
 			return;
 		
 		Vector2 moveInput = context.ReadValue<Vector2>().normalized;
@@ -51,6 +53,13 @@ public class PlayerInput : PlayerSystem
 
 	public void OnJump(InputAction.CallbackContext context)
 	{
+		// Always let a release through, even while paused, so the button can't get stuck held down
+		if (context.canceled && canMove)
+		{
+			player.events.OnJumpButtonUp?.Invoke();
+			return;
+		}
+
 		if (!canMove || MainMenu.GameIsPaused)
 			return;
 		
@@ -67,6 +76,13 @@ public class PlayerInput : PlayerSystem
 
 	public void OnGrapple(InputAction.CallbackContext context)
 	{
+		// Always let a release through, even while paused, so the button can't get stuck held down
+		if (context.canceled && canMove)
+		{
+			player.events.OnGrappleButtonUp?.Invoke();
+			return;
+		}
+
 		if (!canMove || MainMenu.GameIsPaused)
 			return;
 		
@@ -83,6 +99,13 @@ public class PlayerInput : PlayerSystem
 
 	public void OnPull(InputAction.CallbackContext context)
 	{
+		// Always let a release through, even while paused, so the button can't get stuck held down
+		if (context.canceled && canMove)
+		{
+			player.events.OnPullButtonUp?.Invoke();
+			return;
+		}
+
 		if (!canMove || MainMenu.GameIsPaused)
 			return;
 

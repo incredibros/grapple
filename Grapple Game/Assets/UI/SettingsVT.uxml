@@ -1,21 +1,24 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" xsi="http://www.w3.org/2001/XMLSchema-instance" engine="UnityEngine.UIElements" editor="UnityEditor.UIElements" noNamespaceSchemaLocation="../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
     <Style src="project://database/Assets/UI/MainStyles.uss?fileID=7433441132597879392&amp;guid=ba0bc3b172effc44d9df3879b20a58f2&amp;type=3#MainStyles" />
     <ui:VisualElement name="Container" class="container">
-        <ui:VisualElement name="Background" class="background" style="background-color: rgb(60, 60, 60);" />
-        <ui:Label text="Settings" display-tooltip-when-elided="true" name="SettingsTitle" class="header" style="-unity-text-align: upper-center; font-size: 100px; margin-top: 50px;" />
-        <ui:VisualElement name="Content" style="width: 100%; height: 500px; margin-top: 50px; margin-bottom: 50px; align-items: center; font-size: 30px; color: rgb(255, 255, 255); justify-content: flex-start;">
-            <ui:Toggle label="Fullscreen:" name="Fullscreen" class="settings-toggle" style="justify-content: center; margin-bottom: 10px;" />
-            <ui:DropdownField label="Resolution:" name="Resolution" index="0" choices="1920 x 1080" />
-            <ui:DropdownField label="Qaulity:" name="Quality" choices="Normal" index="0" />
-            <ui:Slider picking-mode="Ignore" label="Main Volume:" value="1" high-value="1" name="Volume" class="settings-slider" style="margin-bottom: 10px; justify-content: center; align-items: center;" />
-            <ui:Slider picking-mode="Ignore" label="Music Volume:" value="1" high-value="1" name="MusicVolume" class="settings-slider" style="margin-bottom: 10px; justify-content: center; align-items: center;" />
-            <ui:Slider picking-mode="Ignore" label="SFX Volume:" value="1" high-value="1" name="SFXVolume" class="settings-slider" style="margin-bottom: 10px; justify-content: center; align-items: center;" />
-            <ui:Toggle label="Timer:" name="Timer" style="margin-top: 30px;" />
-            <ui:Slider picking-mode="Ignore" label="Camera Sensitivity:" value="1" high-value="1" name="CameraSens" class="settings-slider" style="justify-content: center; align-items: center;" />
+        <ui:VisualElement name="Background" class="background" />
+        <ui:Label text="Options" display-tooltip-when-elided="true" name="SettingsTitle" class="page-title" />
+        <ui:VisualElement name="Content" class="panel">
+            <ui:Label text="Display" class="section-label" />
+            <ui:Toggle label="Fullscreen" name="Fullscreen" class="settings-row settings-toggle" />
+            <ui:DropdownField label="Resolution" name="Resolution" index="0" choices="1920 x 1080" class="settings-row" />
+            <ui:DropdownField label="Quality" name="Quality" choices="Normal" index="0" class="settings-row" />
+            <ui:Label text="Audio" class="section-label" />
+            <ui:Slider label="Main Volume" value="1" high-value="1" name="Volume" class="settings-row settings-slider" />
+            <ui:Slider label="Music Volume" value="1" high-value="1" name="MusicVolume" class="settings-row settings-slider" />
+            <ui:Slider label="SFX Volume" value="1" high-value="1" name="SFXVolume" class="settings-row settings-slider" />
+            <ui:Label text="Gameplay" class="section-label" />
+            <ui:Toggle label="Show Timer" name="Timer" class="settings-row settings-toggle" />
+            <ui:Slider label="Camera Sensitivity" value="1" high-value="1" name="CameraSens" class="settings-row settings-slider" />
         </ui:VisualElement>
-        <ui:VisualElement name="Buttons" style="flex-direction: row; align-items: center; width: 50%; justify-content: center;">
-            <ui:Button text="Back" display-tooltip-when-elided="true" name="Back" class="buttons" style="margin-right: 25px;" />
-            <ui:Button text="Apply" display-tooltip-when-elided="true" name="Apply" class="buttons" style="margin-left: 25px;" />
+        <ui:VisualElement name="Buttons" class="button-row">
+            <ui:Button text="Back" display-tooltip-when-elided="true" name="Back" class="buttons buttons--small" />
+            <ui:Button text="Apply" display-tooltip-when-elided="true" name="Apply" class="buttons buttons--small" />
         </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>
