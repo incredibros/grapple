@@ -2,6 +2,13 @@
 
 Every change Claude makes, newest first. Each entry: what changed, why, and where.
 
+## 2026-12-20: Wireframe player, aim line and objects (round 5)
+- **Wireframe objects**: new `WireframeObjects.cs` draws the player (hood, cloak, eyes), the aim line (the old gun), checkpoints, springs, orbs, crystals, pegs, piton, flinger and breakable platforms as outlines, and hides their sprites in Play mode. Outlines follow each sprite's color and on/off state, so breakable platforms still turn red, vanish and come back.
+- **Semi-solids** are all drawn as the same strip, 0.2 units high. (`WireframeLevel.cs`)
+- **Two fixes to the first version of `WireframeObjects`**: it skipped everything under a Tilemap, which is every placed prefab (they are children of `Grid/ExtraTilemap`); and it sized the player from the sprite, which has empty space around it, so the body was about twice too big and sank into the floor. The body is now sized from the player's collider.
+- **Fill Level Gaps tool** added (`Assets/Scripts/Editor/Tools/FillLevelGaps.cs`), but **the fill has NOT been applied**. The preview (3202 cells: 187 in closed pockets, 3015 under floors) leaves floating pieces and bare stretches of floor, and no setting of its constants fixes that. The level tiles are unchanged.
+- Checked by playing the Game scene in Unity batch mode: 85 objects outlined with no old sprites showing, aim line follows the aim, breakable platform cycle, and visited checkpoints still listed after saving and reloading the scene. Known leftover: the dash trail still shows the old character art.
+
 ## 2026-12-20: Checkpoints list and wireframe look
 - **Pause > Checkpoints** lists every checkpoint reached this level, in order, and teleports you there without counting a death (new `OnTeleport` event, then `OnRespawn`). Visited checkpoints are saved in the save file. (`PauseMenu.cs`, `PauseVT.uxml`, `PlayerMovement.cs`, `PlayerInteractions.cs`, `SaveSystem.cs`)
 - **Wireframe look**: `WireframeLevel.cs` draws every tilemap that has a `CompositeCollider2D` as glowing outlines (platforms white, semi-solids dim white, hazards red), hides the tile art and makes the camera background dark. `WireframeLevel.Enabled = false` turns it off.

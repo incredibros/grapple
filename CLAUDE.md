@@ -52,6 +52,9 @@
 ## UI
 - One stylesheet, `Assets/UI/MainStyles.uss`, with the design tokens in its header comment. Use its classes; avoid inline styles in UXML. Scripts find elements by `name`, so keep names when restyling.
 - Wireframe look is runtime-only (`WireframeLevel.cs`); scene tile art is untouched.
+- `WireframeObjects.cs` outlines the player, aim line and prefabs, and hides their sprites in Play mode only, so the editor still shows the old art. Placed prefabs are children of `Grid/ExtraTilemap`: never skip objects just because a parent is a Tilemap or Grid.
+- The player sprite has empty space around it; use the collider for the player's real size.
+- `Tools > Dark Delvers > Fill Level Gaps` (Preview / Apply) fills hollow ground in `PlatformTilemap`. Its under-floor pass is not good enough yet (floating pieces, bare floors), so don't Apply it until that is fixed.
 - `ChunkManager.Start()` clears the tilemaps and then only keeps tiles near the player. Anything that needs the whole level must read the tilemaps before `Start()` (for example in `sceneLoaded`).
 
 ## Save file
