@@ -7,13 +7,14 @@
 - Unity project root is `Grapple Game/` (note the space). Scenes in build: `MainMenu`, `Game`. `Scene1` and `Prologue` exist but are not in build settings.
 - Fixed timestep **0.02** (50 Hz). Player Rigidbody2D uses interpolation + continuous collision.
 - Packages of note: NaughtyAttributes (in Assets), Scene Fusion 2 Lite (collab editing), 2d-extras (git).
-- Owner: Caedmon (GitHub `NinjaCad`). Repo `incredibros/grapple`. Local clone on owner's Windows PC (Julian3): `C:\Users\Caedmon\Desktop\Caedmon\Github repositories\grapple` (there is no Grapple-Collab). Reach it with Remote Control; git there needs a safe.directory workaround (folder owned by Administrators).
+- Owner: Caedmon (GitHub `NinjaCad`). Repo `incredibros/grapple`. The repo is public, so keep private details out of it. The local clone is on the owner's Windows PC, reached with Remote Control; git there needs a safe.directory workaround (folder owned by Administrators).
 
 ## Owner's decisions
 - Game title is **Dark Delvers** (productName changed Dec 2026). A missed grapple costs nothing.
 - Rope: approved "tight mode" (no simulation while taut).
 - Tile maps stay as they are (full Grid + HalfGrid). Half-tile conversion was tried and reverted (Dec 2026); don't convert.
-- Owner wants changes applied to the local clone first; pushing to GitHub comes later.
+- Owner wants changes applied to the local clone first, and pushed only when they say so. Work goes on `claude/polish-pass-1`, never straight to `main`.
+- If git on the owner's PC says "unable to get local issuer certificate", use `git -c http.sslBackend=schannel` (Windows certificate store). Never turn certificate checks off.
 
 ## Owner's rules
 - Keep existing code and formatting; fix in place. **Ask before major rewrites** and offer better alternatives as proposals.

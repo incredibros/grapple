@@ -2,6 +2,11 @@
 
 Every change Claude makes, newest first. Each entry: what changed, why, and where.
 
+## 2026-12-20: The player starts on the flat part
+- Moved the Player in the Game scene from (61.5, 3.5) to (-8.5, -0.5), on the long flat floor right of the first pillar.
+- A save with a checkpoint still loads at that checkpoint. There is no New Game button yet (`SaveSystem.ResetProgress` exists but nothing calls it).
+- Checked in Play mode with an empty test save: the player stands on the floor and does not die.
+
 ## 2026-12-20: The editor shows the same look as Play mode
 - New `Editor/EditorFlatLook.cs` draws the edges, semi-solid strips, objects and player in the Scene view with the same code as Play mode, on hidden stand-ins that are never saved and are removed before Play. Painted tiles show at once, ground edges follow about 0.15 s later, and placed, moved or deleted objects update by themselves.
 - The level's tilemaps use new materials in `Assets/Graphics/FlatLook`, and the camera background is saved as the dark game background.
