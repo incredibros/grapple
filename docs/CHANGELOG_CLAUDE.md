@@ -1,0 +1,159 @@
+# Change log (Claude)
+
+Every change Claude makes, newest first. Each entry: what changed, why, and where.
+
+## 2026-12-20: The player starts on the flat part
+- Moved the Player in the Game scene from (61.5, 3.5) to (-8.5, -0.5), on the long flat floor right of the first pillar.
+- A save with a checkpoint still loads at that checkpoint. There is no New Game button yet (`SaveSystem.ResetProgress` exists but nothing calls it).
+- Checked in Play mode with an empty test save: the player stands on the floor and does not die.
+
+## 2026-12-20: The editor shows the same look as Play mode
+- New `Editor/EditorFlatLook.cs` draws the edges, semi-solid strips, objects and player in the Scene view with the same code as Play mode, on hidden stand-ins that are never saved and are removed before Play. Painted tiles show at once, ground edges follow about 0.15 s later, and placed, moved or deleted objects update by themselves.
+- The level's tilemaps use new materials in `Assets/Graphics/FlatLook`, and the camera background is saved as the dark game background.
+- Menu `Tools > Dark Delvers > Flat Look`: Show in Editor (on/off), Refresh, and Set Up Tilemaps in This Scene (for new levels).
+- Not covered: the glow (Play mode only), prefabs opened on their own, and icons in the Tile Palette and Project window.
+- Checked: pictures of 4 spots match Play mode, opening the level does not mark it as changed, nothing generated is saved, and clicking and box select work on objects.
+
+## 2026-12-20: Floor springs give the grapple back
+- Springs made from the Spring prefab (all 14 in the level, all pointing up) now give the grapple back when they launch you, if it was used, like landing does. (`PlayerMovement.OnSpringActivated`)
+- Springs with a `Spring` component are unchanged: they follow their own `refillGrapple` checkbox, on by default.
+- Checked in Play mode: with no grapple left, touching the spring at (178.5, 12.5) gives it back in the air.
+
+## 2026-12-20: Ceilings filled in (Game scene)
+- At the owner's request, solid ground above the ceilings, up to 8 cells thick like the floors: 3043 cells. Every other tile is unchanged, and no filled cell is within 16 cells of an object (measured through open air).
+- Left open on purpose: a tower on top of the floating rock near x 60..65, and two small niches next to a passage (x 362..365, y 33..35, and one cell at 365, 57).
+- `FillLevelGaps` has a third pass for ceilings, and skips ground that is already thick enough, because running it twice used to add another 8 rows under every floor. It still suggests 69 cells under floors (near x 276 and x 519..528) that were not approved, so they were not applied.
+
+## 2026-12-20: Solid-color look for level, objects and player
+- The owner asked for solid colors like the level map picture instead of outlines only. Ground is slate gray with a light edge, spikes red, semi-solids orange, checkpoints green, crystals magenta, orbs blue, springs yellow, breakable platforms gray (red while crumbling), pegs, piton and flinger light gray.
+- All colors are in the new `LevelPalette.cs`. Tiles are drawn by their own tilemaps with the new `DarkDelvers/FlatColor` shader (`Assets/Resources/DarkDelversFlatColor.shader`), so `ChunkManager` still streams them. Edge lines are drawn under the fills, which removes the lines inside the ground where full and half tiles meet. (`WireframeLevel.cs`)
+- Objects are solid shapes with a lighter edge. The player is a near-white hooded figure with a cyan edge and dark eyes, the size of the hitbox. The dash trail is a fading cyan copy of that shape. (`WireframeObjects.cs`)
+- Checked in Play mode: 60 objects filled (plus the aim line), no old sprites showing, breakable platform cycle, dash trail cleanup.
+
+## 2026-12-20: Test pieces deleted, level filled in (Game scene)
+- **Deleted two test pieces** at the owner's request: the small floating room near the start (x 71..80, y 39..55; 55 tiles, 1 checkpoint) and the whole separate area under the main level (x 140..452, y -138..-61; 1247 tiles and 22 objects: 8 springs, 5 checkpoints, 4 orbs, 4 pegs, 1 breakable platform).
+- **Fill applied** after the owner approved the preview pictures: 4965 cells (183 in closed pockets, 4782 under floors). Every other tile is unchanged.
+- `FillLevelGaps` now looks 13 cells below the lowest tile, so the lowest floor gets its full depth of ground.
+- Checked in Play mode: the start and all 13 remaining checkpoints, no one stuck in ground and no deaths.
+
+## 2026-12-20: Fill Level Gaps, under-floor pass rewritten (applied in the entry above)
+- Fills straight down from the bottom of each floor, up to 8 cells, and leaves 4 cells of headroom above lower routes. Ceilings are told apart from floors by which side is closer to the route. Thin slits are closed, narrow teeth and floating pieces removed. (`FillLevelGaps.cs`)
+- **Fixed in Apply**: the collider is now refreshed after the tiles are placed. Without that the saved scene kept the old outlines, so the level still looked hollow in Play mode.
+- Tried on a temporary copy of the Game scene: 6980 cells (187 in closed pockets, 6793 under floors), none on spikes, semi-solids or ground, none floating, none within 16 cells of an object through air. The real level is unchanged until the owner has seen the pictures and agreed.
+
+## 2026-12-20: Wireframe dash trail
+- The dash trail is now a fading copy of the player's outline instead of the old character. (`Ghost.cs`, `WireframeObjects.OutlineGhost`)
+
+## 2026-12-20: Wireframe player, aim line and objects (round 5)
+- **Wireframe objects**: new `WireframeObjects.cs` draws the player (hood, cloak, eyes), the aim line (the old gun), checkpoints, springs, orbs, crystals, pegs, piton, flinger and breakable platforms as outlines, and hides their sprites in Play mode. Outlines follow each sprite's color and on/off state, so breakable platforms still turn red, vanish and come back.
+- **Semi-solids** are all drawn as the same strip, 0.2 units high. (`WireframeLevel.cs`)
+- **Two fixes to the first version of `WireframeObjects`**: it skipped everything under a Tilemap, which is every placed prefab (they are children of `Grid/ExtraTilemap`); and it sized the player from the sprite, which has empty space around it, so the body was about twice too big and sank into the floor. The body is now sized from the player's collider.
+- **Fill Level Gaps tool** added (`Assets/Scripts/Editor/Tools/FillLevelGaps.cs`), but **the fill has NOT been applied**. The preview (3202 cells: 187 in closed pockets, 3015 under floors) leaves floating pieces and bare stretches of floor, and no setting of its constants fixes that. The level tiles are unchanged.
+- Checked by playing the Game scene in Unity batch mode: 85 objects outlined with no old sprites showing, aim line follows the aim, breakable platform cycle, and visited checkpoints still listed after saving and reloading the scene. The dash trail still showed the old character art; fixed in the entry above.
+
+## 2026-12-20: Checkpoints list and wireframe look
+- **Pause > Checkpoints** lists every checkpoint reached this level, in order, and teleports you there without counting a death (new `OnTeleport` event, then `OnRespawn`). Visited checkpoints are saved in the save file. (`PauseMenu.cs`, `PauseVT.uxml`, `PlayerMovement.cs`, `PlayerInteractions.cs`, `SaveSystem.cs`)
+- **Wireframe look**: `WireframeLevel.cs` draws every tilemap that has a `CompositeCollider2D` as glowing outlines (platforms white, semi-solids dim white, hazards red), hides the tile art and makes the camera background dark. `WireframeLevel.Enabled = false` turns it off.
+- **Fix to the wireframe**: outlines are built inside `sceneLoaded`, before any `Start()`. The first version waited for a physics step, but by then `ChunkManager.Start()` has cleared every tile far from the player, so most of the level would have had no outlines.
+- Checked by playing the Game scene in Unity batch mode: outlines at spawn and at the farthest checkpoint, checkpoint teleport (no death added), one-way breakable platforms, Options sliders inside the panel. Menus were measured, not seen.
+
+## 2026-12-20: Owner feedback after play-test
+- **Half-tile conversion and converter tool reverted** at the owner's request. Tile maps stay as before: the full `Grid` and the `HalfGrid` are both used.
+- The `Grappleable` fix on the half tilemaps (`8a7f944`) was reverted with it, so `HalfPlatformTilemap` and `HalfSemiSolidTilemap` are again not grappleable, same as before.
+- Removed the main menu subtitle. (`MainMenuVT.uxml`)
+- Options panel fitted to the 1080p screen: smaller rows and margins, fixed label column, controls shrink to fit, overflow hidden. (`MainStyles.uss`)
+- Breakable (crumbling) platforms are now one-way like the normal semi-solids: pass through from the sides and below, land on top. They were solid on every side. Added a `PlatformEffector2D` with the same settings as `SemiSolidTilemap`. (`CrumblingPlatform.prefab`)
+- The half-size ground and semi-solid tiles already in the level are now grappleable, at the owner's request. Added `Grappleable` to `HalfPlatformTilemap` and `HalfSemiSolidTilemap` with the same settings as the full-size maps; no tiles changed. This replaces the fix that was reverted above. (`Game.unity`)
+
+## 2026-12-19: Round 2 (branch `claude/polish-pass-1`, commit 3)
+Type-checked against Unity 2021.3 assemblies; not play-tested yet.
+
+### Rope
+- **Let-go rope moved in slow motion** (owner report): loose ropes ran 3 sub steps but split velocity by 10, so they moved at ~30% speed. Velocity and gravity are now split by the sub steps that actually run. (`Rope.ChangeVelocities`)
+- **Rope stuck inside walls** (owner report): when a point ended up fully inside a collider, the old fallback pushed it away from the collider's pivot (the tilemap origin), often deeper in. Now it backs out the way it came in, or probes 8 directions for the nearest surface (`TryFindExit`, `exitProbeDistance`). Fast points also sweep from their last position so they can't skip through thin walls. Loose ropes keep colliding for their whole life (`detachedCollisionTime` now 999).
+
+### UI (one consistent style)
+- `MainStyles.uss` rewritten as a small design system: one type scale (160/96/48/34/26), one spacing scale (8/16/24/48/96), one set of whites. Classes: `container`, `background(--dim)`, `menu`, `panel`, `button-row`, `header`, `subtitle`, `page-title`, `section-label`, `body-text`, `buttons(--small)`, `settings-row`, `counter`.
+- All five UXML screens now use those classes instead of one-off inline styles and absolute pixel positions. Element names that scripts look up are unchanged.
+- Settings grouped into Display / Audio / Gameplay. Fixed "Qaulity" typo. Pause title "Paused". Main menu subtitle "follow the tether".
+- **Fix**: sliders had `picking-mode="Ignore"`, so the mouse could not drag them. Removed.
+- Crystal counter (HUD and pause) now a glowing diamond icon + number, in the same style.
+
+### Glow / Bloom
+- HDR turned on in all six URP pipeline assets.
+- `GlowSetup.cs` (new): after each scene loads, turns on post processing for the main camera and, if the scene has no Volume, adds a global Bloom volume (intensity 1.2, threshold 0.9, scatter 0.6). Add your own Volume to a scene to tune by hand; the script then leaves it alone.
+
+### New mechanics
+- **Directional springs**: optional `Spring` component (direction, force, keep perpendicular speed, refill grapple, cooldown). Springs without it behave as before. `OnSpringActivated` now passes the spring object.
+- **Bounce blocks**: `BounceBlock` on a solid Platform-layer collider launches you away from the face you hit, keeps most of your speed along the face, refills the grapple, small freeze.
+- **Breakable walls**: `BreakableWall` breaks when you hit it faster than `requiredSpeed` (12; run is 9, pull ~14); you keep 85% of your speed and go through. Comes back on respawn.
+- Editor menu **GameObject > Dark Delvers >** Spring (Up), Spring (Right), Bounce Block, Breakable Wall: creates each one ready to use, snapped to the half grid.
+- Fix: impact speed is now recorded even during a pull (FixedUpdate returned before recording it).
+- `TileSnapper.cs`: `using UnityEditor` wrapped in `#if UNITY_EDITOR` so player builds don't fail on it.
+
+## 2026-12-19: Owner answers applied
+- Owner confirmed: a missed grapple costs nothing (`keepGrappleOnMiss` stays on).
+- **Renamed the game to Dark Delvers**: main menu title, README heading, and `productName` in Project Settings. Note: `productName` is part of `Application.persistentDataPath`, so the save file location changes and any old save/settings from "Grapple Game" won't be found.
+- **Rope tight mode** (owner approved): while attached and tight (`tightThreshold`, 0.98 on the adjustment curve), the rope skips the Verlet solver and is placed as straight lines through the wrap points, with point velocities kept so it moves naturally when it goes slack or is let go. Also skips locked points and guards a divide-by-zero when two wrap points overlap. (`Rope.FixedUpdate`, `Rope.AdjustRope`)
+
+## 2026-12-19: Polish pass 1 (branch `claude/polish-pass-1`)
+
+Code was type-checked against Unity 2021.3 assemblies (compiles). **Not yet play-tested in the Editor**; all tuning values below are first guesses meant to be adjusted in `PlayerData`.
+
+### Grapple
+- **Aim fix**: the aim direction was only updated when the mouse moved, so after the player moved the grapple went the wrong way. Pointer position is now stored and the direction recalculated at the moment of the click. Camera is cached instead of `Camera.main` every move. (`PlayerMovement.UpdateAimDirection`)
+- **Hit detection fixes** (`OnGrappleButtonDown`):
+  - Colliders on grapple layers without a `Grappleable` caused a NullReferenceException. Now skipped (also checks parent).
+  - When every hit was a skipped semi-solid, the old code still grappled to point (0,0). Fixed.
+  - `NonGrappleable` surfaces now block the grapple instead of being hooked.
+  - Hits that start inside a collider (distance 0) are ignored.
+  - `clampGrapple` used `min.y` for both Y limits. Now uses `min.y` and `max.y`.
+  - A miss no longer uses up your grapple (`keepGrappleOnMiss`, default on). Owner confirmed this.
+- **"Goes crazy when letting go at max length"**: releasing during the release delay detached the rope but left the physics joint on, so the player stayed tethered to an invisible rope. Release is now buffered and applied when the delay ends, and the rope/animation listen to a new `OnGrappleRelease` event fired only when the grapple is truly released. (`PlayerEvents`, `PlayerMovement.ReleaseGrapple`, `PlayerRope`, `PlayerAnimation`)
+- **Crumbling platforms** fired `ReleaseGrapplePoint` but nothing listened, so you stayed hooked to a platform that vanished. Now passes the platform and movement lets go if it's the one you're on. (`CrumblingPlatform`, `PlayerMovement.OnReleaseGrapplePoint`)
+- **Grapple cooldown** `grappleCooldownTime` (fixed frames) after grapple, miss, release and pull.
+- **Rope wrapping**: unwrap now requires the rope to have swung back past the corner (bend side flipped) as well as clear line of sight. Stops the rope unwrapping early and cutting through corners. (`Rope.CheckForWrapping`, `WrapPoint.side`)
+- **Rope performance**:
+  - Removed `Physics2D.SyncTransforms()` from the innermost collision loop (it ran per point, per collider, per iteration).
+  - Removed per-step `List` allocation in wrap checks.
+  - `Debug.Log` calls in physics steps replaced by `RopeLog`, compiled out unless `ROPE_DEBUG` is defined.
+  - Let-go ropes simulate with fewer sub steps (`detachedSubSteps`, 3) and stop colliding after `detachedCollisionTime` (1.5 s).
+- **Glowing white tether**: `Rope` sets the line color to HDR white (`tetherColor`, toggle `useTetherColor`). Glow needs Bloom in the scene's Volume (Editor step).
+
+### Movement feel
+- **Freeze frames** (`HitStop.cs`, new): grapple start 0.033 s, pull start 0.05 s, end of a swing 0.017 s. Real-time, never unpauses.
+- **Momentum modifiers** (`MovementModifier.cs`, new): stackable, exponentially fading speed carry. Pull: 2 s, decay 2.5. Swing release: +10% speed, 0.6 s. Grapple jump: 2 s. Cancelled by head-on hits, not by landing while moving sideways.
+- **Grapple jump**: press jump while swinging (or within 6 frames after letting go) for +20% speed and +4 upward velocity.
+- **Fluid swing**: holding the swing direction pumps the swing, strongest at low speed (`swingPumpForce`, `swingPumpBySpeed`).
+- **Steer during pull/reel**: input perpendicular to the pull nudges you (`pullSteerSpeed`).
+- Pull/reel coroutine now steps with `WaitForFixedUpdate` + `fixedDeltaTime` (was per render frame, so pull distance depended on frame rate).
+- **Reel fixes**: grapple charge was refunded twice after a reel. Reel now times out (`maxReelTime`) instead of getting stuck on walls, and only snaps to the point if it actually reached it.
+- Releasing pull restores gravity scale.
+
+### Save system
+- `GameData` now stores level, checkpoint, crystals, collected crystal IDs, deaths and play time (plus existing settings).
+- `SaveSystem` restores progress in the Game scene (position at checkpoint, crystals, deaths, timer), autosaves on new checkpoint, banked crystal, scene unload and quit. Writes to a temp file then swaps it in (no corrupt saves). XOR encoding uses a StringBuilder (was O(n^2)).
+- Collected crystals stay collected after reloading. Crystals only count once you land with them.
+- Main menu Play continues the saved level.
+- Added `ResetProgress()` for a future New Game button.
+
+### Other fixes for smooth play
+- Hazards fired death every frame of overlap (deaths counted ~25 times per death). Guarded.
+- Interactions ignored while dead or paused.
+- Input releases go through while paused, so buttons can't get stuck held after unpausing.
+- Overlay crystal text only rebuilds when the number changes.
+- `CameraMovement`: removed unused VisualScripting import, no crash if there is no Player.
+
+### UI
+- `MainStyles.uss`: white glowing text (text shadow), outlined buttons with brighter glow on hover/focus, white sliders/toggles/dropdowns.
+- Main menu, settings and credits backgrounds changed from red gradient / grey to near-black. Pause overlay unchanged.
+
+### New files
+- `Assets/Scripts/HitStop.cs`, `Assets/Scripts/Player/MovementModifier.cs` (Unity creates their .meta files on import).
+- `CLAUDE.md`, `docs/GAME_DESIGN.md`, `docs/CHANGELOG_CLAUDE.md`.
+
+## Next steps (not done, need the Unity Editor)
+- Half-tile grid (0.5 unit) conversion of tilemaps and player check sizes (plan proposed to owner, waiting on answer).
+- Wireframe art pass (materials, tiles, player).
+- New humanoid player sprite with outline.
+- Play-test and tune every new value in `PlayerData`.

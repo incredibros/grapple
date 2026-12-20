@@ -20,6 +20,13 @@ public class PauseMenu : MonoBehaviour
 
     Label crystalLabel;
 
+    // Checkpoints list
+    Button checkpointsButton;
+    Button checkpointBackButton;
+    VisualElement actions;
+    VisualElement checkpointPanel;
+    ScrollView checkpointList;
+
     void Awake()
     {
         player = GameObject.FindWithTag("Player").GetComponent<Player>();
@@ -42,6 +49,11 @@ public class PauseMenu : MonoBehaviour
         optionsButton = pauseVE.Q<Button>("Options");
         mainMenuButton = pauseVE.Q<Button>("MainMenu");
         crystalLabel = pauseVE.Q<Label>("Crystal");
+        checkpointsButton = pauseVE.Q<Button>("Checkpoints");
+        checkpointBackButton = pauseVE.Q<Button>("CheckpointBack");
+        actions = pauseVE.Q<VisualElement>("Actions");
+        checkpointPanel = pauseVE.Q<VisualElement>("CheckpointPanel");
+        checkpointList = pauseVE.Q<ScrollView>("CheckpointList");
     }
 
     void Update()
@@ -52,6 +64,7 @@ public class PauseMenu : MonoBehaviour
     public void LoadScreen()
     {
         pauseVE.style.display = DisplayStyle.Flex;
+        ShowCheckpoints(false);
         MainMenu.GameIsPaused = true;
         Time.timeScale = 0f;
 
@@ -80,10 +93,70 @@ public class PauseMenu : MonoBehaviour
         {
             if (pauseVE.style.display == DisplayStyle.Flex)
             {
-                ResumeGame();
+                // Back out of the checkpoint list first, then close the menu
+                if (checkpointPanel != null && checkpointPanel.style.display == DisplayStyle.Flex)
+                    ShowCheckpoints(false);
+                else
+                    ResumeGame();
             }
         }
     }
+
+    #region Checkpoints
+    void OpenCheckpoints() => ShowCheckpoints(true);
+    void CloseCheckpoints() => ShowCheckpoints(false);
+
+    void ShowCheckpoints(bool show)
+    {
+        if (checkpointPanel == null || actions == null) return;
+        actions.style.display = show ? DisplayStyle.None : DisplayStyle.Flex;
+        checkpointPanel.style.display = show ? DisplayStyle.Flex : DisplayStyle.None;
+
+        if (show)
+        {
+            BuildCheckpointList();
+        }
+        else if (checkpointsButton != null && pauseVE.style.display == DisplayStyle.Flex)
+        {
+            checkpointsButton.Focus();
+        }
+    }
+
+    void BuildCheckpointList()
+    {
+        checkpointList.Clear();
+        List<Vector2> visited = player.tempData.VisitedCheckpoints;
+
+        if (visited == null || visited.Count == 0)
+        {
+            Label none = new Label("No checkpoints reached yet");
+            none.AddToClassList("body-text");
+            checkpointList.Add(none);
+            checkpointBackButton.Focus();
+            return;
+        }
+
+        Button first = null;
+        for (int i = 0; i < visited.Count; i++)
+        {
+            Vector2 target = visited[i];
+            bool current = player.tempData.LastCheckpoint.HasValue && player.tempData.LastCheckpoint.Value == target;
+            Button b = new Button(() => TeleportTo(target));
+            b.text = "Checkpoint " + (i + 1) + (current ? "  (current)" : "");
+            b.AddToClassList("buttons");
+            checkpointList.Add(b);
+            if (first == null) first = b;
+        }
+        first.Focus();
+    }
+
+    void TeleportTo(Vector2 checkpoint)
+    {
+        ResumeGame();
+        player.events.OnTeleport?.Invoke(checkpoint);
+        player.events.OnRespawn?.Invoke();   // resets held crystals, broken walls and plays the respawn effect
+    }
+    #endregion
 
     IEnumerator FocusFirstButtonNextFrame()
     {
@@ -128,6 +201,8 @@ public class PauseMenu : MonoBehaviour
         restartButton.clicked += RestartGame;
         optionsButton.clicked += OptionsGame;
         mainMenuButton.clicked += MainMenuGame;
+        if (checkpointsButton != null) checkpointsButton.clicked += OpenCheckpoints;
+        if (checkpointBackButton != null) checkpointBackButton.clicked += CloseCheckpoints;
     }
 
     void OnDisable()
@@ -136,6 +211,8 @@ public class PauseMenu : MonoBehaviour
         restartButton.clicked -= RestartGame;
         optionsButton.clicked -= OptionsGame;
         mainMenuButton.clicked -= MainMenuGame;
+        if (checkpointsButton != null) checkpointsButton.clicked -= OpenCheckpoints;
+        if (checkpointBackButton != null) checkpointBackButton.clicked -= CloseCheckpoints;
     }
     #endregion
 }

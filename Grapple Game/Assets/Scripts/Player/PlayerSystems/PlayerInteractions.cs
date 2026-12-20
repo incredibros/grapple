@@ -28,6 +28,9 @@ public class PlayerInteractions : PlayerSystem
 
     void Update()
     {
+        // While dead (during the respawn delay) don't keep re-triggering hazards, orbs, etc.
+        if (player.tempData.IsDead || MainMenu.GameIsPaused) return;
+
         for (int i = 0; i < layerMask.Count; i++)
         {
             Collider2D hitCollider = Physics2D.OverlapBox(transform.position, checkSize[i], 0f, layerMask[i]);
@@ -35,12 +38,18 @@ public class PlayerInteractions : PlayerSystem
             // Check Point
             if (i == 0 && hitCollider != null)
             {
-                player.tempData.LastCheckpoint = hitCollider.transform.position;
+                Vector2 checkpoint = hitCollider.transform.position;
+                player.tempData.LastCheckpoint = checkpoint;
+                if (player.tempData.VisitedCheckpoints == null)
+                    player.tempData.VisitedCheckpoints = new List<Vector2>();
+                if (!player.tempData.VisitedCheckpoints.Contains(checkpoint))
+                    player.tempData.VisitedCheckpoints.Add(checkpoint);
             }
             // Hazard
             else if (i == 1 && hitCollider != null)
             {
                 player.events.OnDeath?.Invoke();
+                return;
             }
             // Orb
             else if (i == 2 && hitCollider != null)
@@ -50,7 +59,7 @@ public class PlayerInteractions : PlayerSystem
             // Spring
             else if (i == 3 && hitCollider != null)
             {
-                player.events.OnSpringActivated?.Invoke();
+                player.events.OnSpringActivated?.Invoke(hitCollider.gameObject);
             }
             // Crystal
             else if (i == 4 && hitCollider != null)
