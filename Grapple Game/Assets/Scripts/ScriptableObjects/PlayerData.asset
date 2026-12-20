@@ -109,9 +109,6 @@ MonoBehaviour:
     m_PostInfinity: 2
     m_RotationOrder: 4
   releaseDelayTime: 2
-  useMomentumModifiers: 0
-  grappleReleaseBoost: 0
-  swingPumpForce: 0
   grappleLayers:
     serializedVersion: 2
     m_Bits: 67110784

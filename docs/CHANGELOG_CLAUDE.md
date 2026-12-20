@@ -2,6 +2,13 @@
 
 Every change Claude makes, newest first. Each entry: what changed, why, and where.
 
+## 2026-12-20: Momentum code removed, movement matches v0.1.87 exactly (owner's request)
+- `LateralMovement`, `FindAcceleration`, gravity and the ground and wall checks in `PlayerMovement.cs` are the same text as in v0.1.87 (`main`), and `PlayerData.asset` is the same file.
+- **Removed:** the momentum modifiers (`MovementModifier.cs` and everything that used it), the swing push (`SwingPump`), the speed boost on letting go of a swing, and their `PlayerData` fields. The switches from the entry below are gone with them.
+- **Kept:** grapple jump, steering during a pull, freeze frames, grapple cooldown, springs, bounce blocks and breakable walls.
+- **Measured** in Play mode against the real v0.1.87 script, freeze frames off: run, turn, stop, jump, air control, wall jump, pull, swing and letting go all had zero speed difference.
+- `Build/` was rebuilt with this change.
+
 ## 2026-12-20: Back to the original accelerations (owner's request)
 - The acceleration numbers had never changed. Three extras from polish pass 1 changed the feel, and they are now off: momentum modifiers (speed from pulls, releases and grapple jumps faded more slowly), the 10% speed boost when letting go of a swing, and the extra push while swinging.
 - No code was deleted. Turn them back on in `PlayerData`: `useMomentumModifiers`, `grappleReleaseBoost` (was 0.1), `swingPumpForce` (was 6). (`PlayerData.cs`, `PlayerData.asset`, `PlayerMovement.cs`)

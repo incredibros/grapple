@@ -11,7 +11,7 @@
 
 ## Owner's decisions
 - Game title is **Dark Delvers** (productName changed Dec 2026). A missed grapple costs nothing.
-- 2026-12: owner reverted to the original accelerations. Momentum modifiers, release boost and swing pump are off via `PlayerData` and can be re-enabled there. Don't turn them on without asking.
+- 2026-12: at the owner's request the momentum system was removed, and lateral movement and accelerations match v0.1.87 exactly (`LateralMovement`, `FindAcceleration`, `PlayerData.asset`). Don't change them or add forces on top without asking.
 - Rope: approved "tight mode" (no simulation while taut).
 - Tile maps stay as they are (full Grid + HalfGrid). Half-tile conversion was tried and reverted (Dec 2026); don't convert.
 - Owner wants changes applied to the local clone first, and pushed only when they say so. Work goes on `claude/polish-pass-1`, never straight to `main`.
@@ -25,7 +25,7 @@
 - `Player` (root) holds `PlayerData` (ScriptableObject tuning, `Scripts/ScriptableObjects/PlayerData.asset`), `PlayerTempData` (struct, runtime state) and `PlayerEvents` (struct of `Action`s).
 - Every `PlayerSystem` subclass gets `player` from `transform.root`, subscribes to events in `OnEnable`, unsubscribes in `OnDisable`. Systems talk only through events.
   - `PlayerInput`: Input System callbacks -> events. Releases (`canceled`) are forwarded even while paused.
-  - `PlayerMovement`: all physics. Run/jump/wall jump/gravity, grapple via `DistanceJoint2D`, pull/reel coroutine, momentum modifiers.
+  - `PlayerMovement`: all physics. Run/jump/wall jump/gravity, grapple via `DistanceJoint2D`, pull/reel coroutine.
   - `PlayerRope` + `Objects/Rope.cs`: visual Verlet rope (LineRenderer). Rope wrap points call `OnChangeAnchorPoint`, which moves the joint anchor; that is how the player swings around corners.
   - `PlayerInteractions`: OverlapBox checks each frame for checkpoint, hazard, orb, spring, crystal layers.
   - `PlayerDeath`, `PlayerEffects`, `PlayerAnimation`: FX, respawn, visuals.
@@ -34,7 +34,7 @@
 - `SaveSystem` lives on an object tagged `SaveManager` in **each** scene. `SaveSystem.Current` is the one in the loaded scene.
 
 ## Timers
-- Most timers in `PlayerMovement.Timers` are **ints counted in FixedUpdate frames** (coyote, buffers, delays, cooldown). `accelTime` and modifier timers are seconds.
+- Most timers in `PlayerMovement.Timers` are **ints counted in FixedUpdate frames** (coyote, buffers, delays, cooldown). `accelTime` is in seconds.
 
 ## Event gotchas
 - `OnGrappleButtonUp` = button lifted. `OnGrappleRelease` = grapple actually let go (after the release delay). Rope and animation listen to `OnGrappleRelease`. Do not detach visuals on button up.
@@ -43,8 +43,7 @@
 
 ## Feel systems (added Dec 2026)
 - `HitStop.Freeze(seconds)`: freeze frames via timeScale, real-time. Never unpauses the game.
-- `MovementModifier`: named, exponentially decaying momentum. `PlayerMovement.AddModifier` replaces same-name modifiers; summed strength (max 1) softens run acceleration while over run speed. Head-on collisions (dot < -`momentumCancelDot`) cancel them. Off by default (`useMomentumModifiers`).
-- All new tuning values are in `PlayerData` under Freeze Frames, Momentum Modifiers, Swing Feel, Steering During Pull/Reel. New fields use C# initializers so the existing asset picks up defaults.
+- All new tuning values are in `PlayerData` under Freeze Frames, Grapple Jump, Steering During Pull/Reel. New fields use C# initializers so the existing asset picks up defaults.
 
 ## Layers and mechanics
 - Player (6) collides with Platform (7) but NOT with Bouncer (18) or most other layers, so solid mechanics (BounceBlock, BreakableWall) go on Platform. Springs use the Spring layer (17), detected by overlap in PlayerInteractions.
