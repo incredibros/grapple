@@ -2,6 +2,12 @@
 
 Every change Claude makes, newest first. Each entry: what changed, why, and where.
 
+## 2026-12-20: Checkpoints list and wireframe look
+- **Pause > Checkpoints** lists every checkpoint reached this level, in order, and teleports you there without counting a death (new `OnTeleport` event, then `OnRespawn`). Visited checkpoints are saved in the save file. (`PauseMenu.cs`, `PauseVT.uxml`, `PlayerMovement.cs`, `PlayerInteractions.cs`, `SaveSystem.cs`)
+- **Wireframe look**: `WireframeLevel.cs` draws every tilemap that has a `CompositeCollider2D` as glowing outlines (platforms white, semi-solids dim white, hazards red), hides the tile art and makes the camera background dark. `WireframeLevel.Enabled = false` turns it off.
+- **Fix to the wireframe**: outlines are built inside `sceneLoaded`, before any `Start()`. The first version waited for a physics step, but by then `ChunkManager.Start()` has cleared every tile far from the player, so most of the level would have had no outlines.
+- Checked by playing the Game scene in Unity batch mode: outlines at spawn and at the farthest checkpoint, checkpoint teleport (no death added), one-way breakable platforms, Options sliders inside the panel. Menus were measured, not seen.
+
 ## 2026-12-20: Owner feedback after play-test
 - **Half-tile conversion and converter tool reverted** at the owner's request. Tile maps stay as before: the full `Grid` and the `HalfGrid` are both used.
 - The `Grappleable` fix on the half tilemaps (`8a7f944`) was reverted with it, so `HalfPlatformTilemap` and `HalfSemiSolidTilemap` are again not grappleable, same as before.

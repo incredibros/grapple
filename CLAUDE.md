@@ -51,6 +51,8 @@
 
 ## UI
 - One stylesheet, `Assets/UI/MainStyles.uss`, with the design tokens in its header comment. Use its classes; avoid inline styles in UXML. Scripts find elements by `name`, so keep names when restyling.
+- Wireframe look is runtime-only (`WireframeLevel.cs`); scene tile art is untouched.
+- `ChunkManager.Start()` clears the tilemaps and then only keeps tiles near the player. Anything that needs the whole level must read the tilemaps before `Start()` (for example in `sceneLoaded`).
 
 ## Save file
 - JSON at `Application.persistentDataPath/savefile.json`, XOR "encrypted" by default (`useEncryption` on the SaveSystem component; turn it off to read the file while developing).
