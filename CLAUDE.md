@@ -61,6 +61,7 @@
 - The player sprite has empty space around it; use the collider for the player's real size.
 - `Tools > Dark Delvers > Fill Level Gaps` (Preview / Apply) fills hollow ground in `PlatformTilemap`. The tuning constants are at the top of the under-floor section. Floors and ceilings were applied to the Game scene on 2026-12-20 with the owner's yes; a new run still suggests 69 unapproved floor cells. Preview and ask again before any new Apply.
 - After changing tiles from an editor script, call `TilemapCollider2D.ProcessTilemapChanges()` and then `CompositeCollider2D.GenerateGeometry()` before saving: the wireframe draws the collider paths stored in the scene.
+- `ChunkManager` streams only the drawn tiles. The composite colliders stay whole (generation set to Manual, TilemapCollider2D off), so a tile changed during play does not change its collider.
 - `ChunkManager.Start()` clears the tilemaps and then only keeps tiles near the player. Anything that needs the whole level must read the tilemaps before `Start()` (for example in `sceneLoaded`).
 
 ## Save file

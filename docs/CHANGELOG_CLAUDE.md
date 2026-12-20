@@ -2,6 +2,12 @@
 
 Every change Claude makes, newest first. Each entry: what changed, why, and where.
 
+## 2026-12-20: Tile loader lag fixed
+- **Cause:** at every chunk border `ChunkManager` cleared all tilemaps, put thousands of tiles back one at a time, and the colliders were rebuilt from scratch.
+- **Fix, in place:** only chunks that enter or leave the range are changed, with one `SetTiles` call per tilemap per chunk from arrays made at the start (`ChunkSplitter.GetBatchesInChunk`). Chunks stay loaded until they are one chunk past the range (`unloadMargin`), so going back and forth over a border loads nothing.
+- **Colliders are no longer streamed:** they keep the whole level's shape saved in the scene, so ground and grapple points never disappear and nothing is rebuilt.
+- **Measured** in the editor, crossing the whole level (1837 frames, 44 borders): frames over 33 ms went from 44 to 3, and the slowest 1% from 50 ms to 4 ms. The 3 left move around between runs and also happen with streaming turned off, so they are not from the loader.
+
 ## 2026-12-20: The player starts on the flat part
 - Moved the Player in the Game scene from (61.5, 3.5) to (-8.5, -0.5), on the long flat floor right of the first pillar.
 - A save with a checkpoint still loads at that checkpoint. There is no New Game button yet (`SaveSystem.ResetProgress` exists but nothing calls it).
