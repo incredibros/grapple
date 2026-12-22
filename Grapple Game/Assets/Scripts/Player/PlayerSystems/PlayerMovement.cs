@@ -36,6 +36,7 @@ public class PlayerMovement : PlayerSystem
 
 	Vector2 lastVelocity;
 	bool jumpHeld;
+	Vector2 velocityBeforePull;
 	float fallLimit;       // current fall speed limit, moves between the normal and fast fall speeds
 	float slideTime;       // how long you have been sliding down a wall
 	bool pendingRelease;   // grapple button was let go during the release delay; release as soon as it ends
@@ -170,9 +171,9 @@ public class PlayerMovement : PlayerSystem
 			state.isFastFalling = false;
 		}
 
-		if (moveInput.x <= -1)
+		if (InputX < 0f)
 			timer.lateralBuffer[0] = player.data.lateralBufferTime;
-		if (moveInput.x >= 1)
+		if (InputX > 0f)
 			timer.lateralBuffer[1] = player.data.lateralBufferTime;
 		
 		state.onWall = new bool2(CheckForWalls(-1), CheckForWalls(1));
@@ -213,7 +214,8 @@ public class PlayerMovement : PlayerSystem
 
 	void LateralMovement()
 	{
-		if (timer.accelTime >= player.data.pullKeepTime || state.isHanging)
+		// isPulling = carrying extra speed from a pull or a swing (see RunMovement)
+		if (state.isHanging)
 			state.isPulling = false;
 		if (timer.wallJumpForce < 0)
 			state.isWallJumping = false;
@@ -228,7 +230,7 @@ public class PlayerMovement : PlayerSystem
 	// Going over top speed while holding that way (after a pull or launch) only slows you gently
 	void RunMovement()
 	{
-		float moveX = moveInput.x;
+		float moveX = InputX;
 		// Just after a wall jump you keep moving away from the wall, whatever you hold
 		if (state.isWallJumping.x) moveX = 1f;
 		else if (state.isWallJumping.y) moveX = -1f;
@@ -241,26 +243,30 @@ public class PlayerMovement : PlayerSystem
 		// Turning around is quicker than starting from a stop, like the original movement
 		if (moveX != 0f && speed != 0f && Mathf.Sign(speed) != Mathf.Sign(moveX))
 			rate = player.data.turnAccel;
+		float mult = state.onGround ? 1f : player.data.airMult;
 
-		// Pulls are aimed with the mouse, so they keep their speed even if you hold nothing.
-		// Steering against the pull ends that, and on the ground you slide to a stop
-		if (state.isPulling && moveX != 0f && !movingThatWay)
+		// After a pull or a swing you keep its speed: it fades slowly and you come to a stop if you hold nothing,
+		// like a hyperdash. Steering against it, or slowing to run speed while holding a direction, ends that
+		if (state.isPulling && ((moveX != 0f && !movingThatWay) || Mathf.Abs(speed) < 0.01f || (movingThatWay && Mathf.Abs(speed) <= max)))
 			state.isPulling = false;
-		if (state.isPulling && moveX == 0f)
+		if (state.isPulling)
 		{
-			target = state.onGround ? 0f : Mathf.Clamp(speed, -max, max);
-			rate = player.data.runReduce;
+			target = movingThatWay ? max * moveX : 0f;
+			rate = state.onGround ? player.data.carryGroundDecel : player.data.carryAirDecel;
+			mult = 1f;
 		}
 
-		if (!state.onGround) rate *= player.data.airMult;
-		rb.velocity = new Vector2(Mathf.MoveTowards(speed, target, rate * Time.fixedDeltaTime), rb.velocity.y);
+		rb.velocity = new Vector2(Mathf.MoveTowards(speed, target, rate * mult * Time.fixedDeltaTime), rb.velocity.y);
 	}
+
+	// Left or right as -1, 0 or 1. The move input is normalized, so a diagonal (holding W or down too) is only 0.7
+	float InputX => Mathf.Abs(moveInput.x) > 0.3f ? Mathf.Sign(moveInput.x) : 0f;
 
 	// Celeste has no swinging, so this is the original force based movement with the Swing acceleration
 	void SwingMovement()
 	{
 		AccelInfo swing = player.data.accels[2];
-		float targetSpeed = moveInput.x * player.data.moveSpeed;
+		float targetSpeed = InputX * player.data.moveSpeed;
 		float speedDif = targetSpeed - rb.velocity.x;
 		float accelRate = Mathf.Abs(targetSpeed) > 0.01f ? swing.accel : swing.decel;
 		float movement = Mathf.Pow(Mathf.Abs(speedDif) * accelRate, player.data.velPower) * Mathf.Sign(speedDif);
@@ -419,13 +425,13 @@ public class PlayerMovement : PlayerSystem
 		state.isWallJumping = new bool2(dir == -1, dir == 1);
 		
 		if (dir == 0)
-			rb.velocity += moveInput.x * player.data.jumpHBoost * Vector2.right;
+			rb.velocity += InputX * player.data.jumpHBoost * Vector2.right;
 		else
 		{
 			rb.velocity = new Vector2((player.data.moveSpeed + player.data.jumpHBoost) * -dir, rb.velocity.y);
 			// Like Celeste, the direction is only forced if you are holding one
-			timer.wallJumpForce = moveInput.x != 0f ? player.data.wallJumpForceTime : -1;
-			if (moveInput.x == 0f) state.isWallJumping = false;
+			timer.wallJumpForce = InputX != 0f ? player.data.wallJumpForceTime : -1;
+			if (InputX == 0f) state.isWallJumping = false;
 		}
 
 		timer.accelTime = dir != 0 ? 0f : timer.accelTime;
@@ -661,6 +667,8 @@ public class PlayerMovement : PlayerSystem
 		joint.enabled = false;
 		timer.grappleCooldown = player.data.grappleCooldownTime;
 		timer.grappleJumpWindow = fromJump ? 0 : player.data.grappleJumpWindow;
+		// Keep the speed of the swing after letting go (it fades slowly, see RunMovement)
+		state.isPulling = !state.onGround;
 
 		if (wasSwinging)
 			HitStop.Freeze(player.data.grappleEndFreeze);
@@ -687,6 +695,7 @@ public class PlayerMovement : PlayerSystem
 	void OnPullButtonDown()
 	{
 		if (state.isFrozen) return;
+		velocityBeforePull = rb.velocity;
 		if (!state.isGrappled)
 		{
 			player.events.OnGrappleButtonDown?.Invoke();
@@ -744,13 +753,16 @@ public class PlayerMovement : PlayerSystem
 		
 		if (grappledObject.pullType == PullTypes.Boost)
 		{
-			rb.velocity = (grapplePoint - (Vector2) transform.position).normalized * player.data.pullSpeed;
-			Vector2 startingVelocity = rb.velocity;
+			Vector2 dir = (grapplePoint - (Vector2) transform.position).normalized;
+			Vector2 pullVelocity = dir * player.data.pullSpeed;
+			Vector2 carried = PullCarry(dir, pullVelocity);
+			Vector2 startingVelocity = pullVelocity + carried;
 			
 			while (freezeTimer < player.data.pullFreezeDuration)
 			{
-				rb.velocity = startingVelocity * player.data.pullFreezeVelocity.Evaluate(freezeTimer / player.data.pullFreezeDuration)
-					+ PullSteer(startingVelocity);
+				// The burst at the start is only on the pull's own speed, not on the speed you carried in
+				rb.velocity = pullVelocity * player.data.pullFreezeVelocity.Evaluate(freezeTimer / player.data.pullFreezeDuration)
+					+ carried + PullSteer(startingVelocity);
 				freezeTimer += Time.fixedDeltaTime;
 				yield return new WaitForFixedUpdate();
 			}
@@ -793,6 +805,7 @@ public class PlayerMovement : PlayerSystem
 			else
 			{
 				rb.velocity = grappledObject.boostDirection * player.data.flingerLaunchForce;
+				state.isPulling = true;
 			}
 
 			grapples++;
@@ -801,6 +814,24 @@ public class PlayerMovement : PlayerSystem
 
 		grappledObject = null;
 		state.isFrozen = false;
+	}
+
+	// The speed you had before the pull is added on top of it: all of it along the pull, part of it across.
+	// A pull that goes the way you were already moving never makes you slower
+	Vector2 PullCarry(Vector2 dir, Vector2 pullVelocity)
+	{
+		Vector2 before = velocityBeforePull;
+		float along = Vector2.Dot(before, dir);
+		Vector2 across = before - along * dir;
+		Vector2 carried = Mathf.Max(0f, along) * player.data.pullCarry * dir + across * player.data.pullPerpKeep;
+
+		float total = (pullVelocity + carried).magnitude;
+		float wanted = total;
+		if (along >= 0f) wanted = Mathf.Max(wanted, before.magnitude);
+		wanted = Mathf.Min(wanted, Mathf.Max(player.data.maxCarrySpeed, player.data.pullSpeed));
+		if (total > 0.001f)
+			carried = (pullVelocity + carried) * (wanted / total) - pullVelocity;
+		return carried;
 	}
 
 	// Lets you nudge yourself sideways during a pull or reel. Only the part of your input that is

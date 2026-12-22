@@ -20,7 +20,11 @@ MonoBehaviour:
   airMult: 1
   jumpHBoost: 4
   wallJumpForceTime: 8
-  pullKeepTime: 1
+  pullCarry: 1
+  pullPerpKeep: 0.5
+  maxCarrySpeed: 40
+  carryAirDecel: 12
+  carryGroundDecel: 40
   jumpForce: 14
   wallJumpForce: {x: 9, y: 12}
   jumpCutMultiplier: 0.4

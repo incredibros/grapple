@@ -290,6 +290,28 @@
                 },
                 {
                     "name": "",
+                    "id": "12e12885-defd-4773-b1d2-1e9ded0debf5",
+                    "path": "<Keyboard>/w",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "Keyboard&Mouse",
+                    "action": "Jump",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "0af21dd4-b73f-4f65-bb46-498dea203df1",
+                    "path": "<Keyboard>/upArrow",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "Keyboard&Mouse",
+                    "action": "Jump",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
                     "id": "cb0b6557-6a37-4ffe-92fc-870ff93864a9",
                     "path": "*/{PrimaryAction}",
                     "interactions": "",

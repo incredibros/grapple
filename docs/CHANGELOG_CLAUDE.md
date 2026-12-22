@@ -2,6 +2,14 @@
 
 Every change Claude makes, newest first. Each entry: what changed, why, and where.
 
+## 2026-12-22: pulls and swings keep their momentum, W and Up jump (owner's request)
+Values are in `PlayerData` under Momentum. Measured in Play mode with the freeze frames off.
+- **Pulls add to your speed.** The speed you had in the pull's direction is added on top of the pull (`pullCarry` 1), and half of your speed across it is kept (`pullPerpKeep` 0.5). A pull aimed the way you are moving never makes you slower; aimed against your motion it starts from the pull's own speed. Capped at `maxCarrySpeed` 40. Example, pulling while already moving 15 the same way: 25.8 sideways after the pull, before it was 12.5 whatever you did.
+- **Pulls fade out like a hyperdash.** The extra speed fades at `carryAirDecel` 12 per second in the air and `carryGroundDecel` 40 on the ground. With nothing held you slowly come to a stop (from rest: 12.5 to 0 in about 1 s); holding the way you are going it fades to run speed and stays there. Steering against it brakes as usual. This replaces `pullKeepTime`, which held you at 9 for a second.
+- **Swing releases keep their speed (the bug).** After letting go, the normal run code took over at once. With nothing held it braked you to 0 at full run acceleration, and holding the swing direction cut you to 9 within 0.3 s. The release delay, the joint and the freeze frames were not the problem: you let go at the speed of the swing. Now a release uses the same slow fade as a pull. Fast swing let go at 19.4: 0.3 s later it was 0 with nothing held and 9.0 holding forward; now 15.5 for both, and you stop after about 1.6 s or settle at 9 after about 1 s. Holding the other way still brakes like before.
+- **W and Up arrow jump** (added to the Jump action next to Space). They are still "up" in Move, which only steers pulls.
+- **Diagonal input fix:** the move input is normalized, so holding W or S with left or right gave only 70% of the run speed. Running, swinging, wall grabs and jump pushes now use the direction as full -1, 0 or 1 (`InputX`).
+
 ## 2026-12-22: movement closer to the original, on the new system (owner's request)
 - **No floaty jump:** `peakGravityMultiplier` 0.5 to 1 (off). A held jump is 2.32 high and lasts 0.58 s again, exactly like v0.1.87.
 - **Quicker turning:** new `turnAccel` 150, used instead of `runAccel` when you reverse. Turning now stops your forward speed in 0.06 s on the ground and in the air, the same as v0.1.87 (it was 0.10 and 0.16 s), and you are back at full speed in 0.16 s (v0.1.87: 0.40 s). `airMult` 0.65 to 1, so the air feels like the ground. Starting from a stop is unchanged (0.10 s).

@@ -27,8 +27,18 @@ public class PlayerData : ScriptableObject
 	public float jumpHBoost = 4f;
 	[Tooltip("Fixed frames after a wall jump in which you keep moving away from the wall. Celeste: 0.16 s")]
 	public int wallJumpForceTime = 8;
-	[Tooltip("Seconds after a pull in which you keep its speed without holding a direction")]
-	public float pullKeepTime = 1f;
+
+	[Header("Momentum (after pulls and letting go of a swing)")]
+	[Tooltip("How much of your speed in the pull's direction is added on top of the pull. 1 = all of it")]
+	public float pullCarry = 1f;
+	[Tooltip("How much of your sideways speed (across the pull) you keep")]
+	public float pullPerpKeep = 0.5f;
+	[Tooltip("Pulls can't make you faster than this")]
+	public float maxCarrySpeed = 40f;
+	[Tooltip("How fast the extra speed fades in the air, in speed per second. With no direction held you slowly come to a stop")]
+	public float carryAirDecel = 12f;
+	[Tooltip("How fast it fades on the ground")]
+	public float carryGroundDecel = 40f;
 
 	[Header("Jump")]
 	public float jumpForce;
