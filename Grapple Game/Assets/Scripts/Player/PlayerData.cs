@@ -19,8 +19,10 @@ public class PlayerData : ScriptableObject
 	public float runAccel = 100f;
 	[Tooltip("How fast you slow down to top speed while over it and holding that way. Celeste: 400")]
 	public float runReduce = 40f;
+	[Tooltip("Used instead of Run Accel when you turn around. Not in Celeste; 150 matches how fast the original turned")]
+	public float turnAccel = 150f;
 	[Tooltip("Both values above are multiplied by this in the air. Celeste: 0.65")]
-	public float airMult = 0.65f;
+	public float airMult = 1f;
 	[Tooltip("Sideways speed added by a jump in the direction you hold. Wall jumps leave at moveSpeed + this. Celeste: 40")]
 	public float jumpHBoost = 4f;
 	[Tooltip("Fixed frames after a wall jump in which you keep moving away from the wall. Celeste: 0.16 s")]
@@ -43,14 +45,14 @@ public class PlayerData : ScriptableObject
 	[Space(5)]
 	public float gravityScale;
 	public float fallGravityMultiplier;
-	[Tooltip("Gravity is multiplied by this at the top of a jump while you hold jump. Celeste: 0.5")]
-	public float peakGravityMultiplier = 0.5f;
+	[Tooltip("Gravity is multiplied by this at the top of a jump while you hold jump. 1 = off. Celeste: 0.5")]
+	public float peakGravityMultiplier = 1f;
 	[Tooltip("The top of a jump is when your up or down speed is below this. Celeste: 40")]
 	public float peakSpeed = 4f;
 	[Tooltip("Fastest normal fall")]
 	public float maxFallSpeed;
 	[Tooltip("Fastest fall while holding down")]
-	public float maxFastFallSpeed = 20f;
+	public float maxFastFallSpeed = 25f;
 	[Tooltip("How fast the limit moves between the two speeds above, in speed per second. Celeste: 300")]
 	public float fastFallLimitChange = 30f;
 	public float fastFallMultiplier;

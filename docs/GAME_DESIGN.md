@@ -25,7 +25,7 @@ A fast, fluid 2D precision platformer built around a magic tether that you grapp
 | Move | A / D or Left / Right | Fast and fluid, Celeste-style |
 | Jump | Space, W or Up | Variable height (release early to cut the jump) |
 | Wall jump | Jump while touching a wall | |
-| Fast fall | S or Down | Falls at up to 20 instead of 13 |
+| Fast fall | S or Down | Falls at up to 25 instead of 21.5 |
 | Grapple | Left click (hold) | Shoot the tether at the mouse. Hold to hang and swing. Release to let go. A miss costs nothing |
 | Pull | Right click | Celeste-hyperdash-like boost toward the grapple point |
 | Grapple jump | Jump while swinging (or just after letting go) | Lets go with a small speed and height boost |
@@ -37,7 +37,7 @@ Controllers are supported.
 - **Freeze frames** at the start of a grapple, the start of a pull, and the end of a grapple (a few frames, like Celeste's dash freeze).
 - **Short cooldown** after grappling or pulling before you can do it again.
 - **Celeste's run and air control**, scaled to our top speed. Over top speed, holding that way slows you gently; letting go stops you fast, except after a pull, which keeps its speed for a second. Swinging keeps its own original feel.
-- **Celeste's jump and fall:** a short hang at the top of a held jump, a small nudge around ceiling corners, and wall slides that start slow and speed up.
+- **Jump and fall** feel like the original, with a small nudge around ceiling corners and wall slides that start slow and speed up. Turning around is quicker than starting from a stop.
 - You can **steer slightly** during a pull or reel.
 - The grapple and pull **recharge when you land**, or when you touch a grapple orb.
 
