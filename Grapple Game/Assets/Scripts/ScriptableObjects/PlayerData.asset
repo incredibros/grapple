@@ -16,7 +16,8 @@ MonoBehaviour:
   velPower: 0.96
   runAccel: 100
   runReduce: 40
-  airMult: 0.65
+  turnAccel: 150
+  airMult: 1
   jumpHBoost: 4
   wallJumpForceTime: 8
   pullKeepTime: 1
@@ -31,10 +32,10 @@ MonoBehaviour:
   cornerCorrection: 0.3
   gravityScale: 4
   fallGravityMultiplier: 2
-  peakGravityMultiplier: 0.5
+  peakGravityMultiplier: 1
   peakSpeed: 4
-  maxFallSpeed: 13
-  maxFastFallSpeed: 20
+  maxFallSpeed: 21.5
+  maxFastFallSpeed: 25
   fastFallLimitChange: 30
   fastFallMultiplier: 2
   wallSlideGravityMultiplier: 0.4

@@ -2,6 +2,13 @@
 
 Every change Claude makes, newest first. Each entry: what changed, why, and where.
 
+## 2026-12-22: movement closer to the original, on the new system (owner's request)
+- **No floaty jump:** `peakGravityMultiplier` 0.5 to 1 (off). A held jump is 2.32 high and lasts 0.58 s again, exactly like v0.1.87.
+- **Quicker turning:** new `turnAccel` 150, used instead of `runAccel` when you reverse. Turning now stops your forward speed in 0.06 s on the ground and in the air, the same as v0.1.87 (it was 0.10 and 0.16 s), and you are back at full speed in 0.16 s (v0.1.87: 0.40 s). `airMult` 0.65 to 1, so the air feels like the ground. Starting from a stop is unchanged (0.10 s).
+- **Faster falling:** `maxFallSpeed` 13 to 21.5 (v0.1.87 really fell at 21.6), `maxFastFallSpeed` 20 to 25 holding down (v0.1.87: 23.1).
+- Kept from the new system: Celeste's run, pulls that keep their speed (7.3 units instead of 5.2), corner correction, 3-frame jump delay, the slow-start wall slide.
+- The automatic player still finishes the same 9 stretches; all 14 springs and the grapple jump work. `Build/` was rebuilt.
+
 ## 2026-12-20: Celeste's jump and fall feel (owner's request)
 All values are in `PlayerData` under Jump.
 - **Top of a jump:** gravity is halved while you hold jump and move up or down slower than 4 (`peakGravityMultiplier`, `peakSpeed`). Not while grappled, sliding or holding down. A held jump goes 2.51 high instead of 2.32 and stays near the top for 0.30 s instead of 0.20. A tapped jump is unchanged.

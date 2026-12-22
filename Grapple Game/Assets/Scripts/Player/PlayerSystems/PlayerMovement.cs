@@ -238,6 +238,9 @@ public class PlayerMovement : PlayerSystem
 		bool movingThatWay = moveX != 0f && Mathf.Sign(speed) == Mathf.Sign(moveX);
 		float target = max * moveX;
 		float rate = Mathf.Abs(speed) > max && movingThatWay ? player.data.runReduce : player.data.runAccel;
+		// Turning around is quicker than starting from a stop, like the original movement
+		if (moveX != 0f && speed != 0f && Mathf.Sign(speed) != Mathf.Sign(moveX))
+			rate = player.data.turnAccel;
 
 		// Pulls are aimed with the mouse, so they keep their speed even if you hold nothing.
 		// Steering against the pull ends that, and on the ground you slide to a stop
