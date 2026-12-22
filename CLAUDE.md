@@ -16,6 +16,7 @@
 - Rope: approved "tight mode" (no simulation while taut).
 - Tile maps stay as they are (full Grid + HalfGrid). Half-tile conversion was tried and reverted (Dec 2026); don't convert.
 - Owner wants changes applied to the local clone first, and pushed only when they say so. Work goes on `claude/polish-pass-1`, never straight to `main`.
+- 2026-12-22: from now on push only to `claude/polish-pass-1`, unless the owner says main. The automatic level check and the web rebuild are only needed before a push to main.
 - If git on the owner's PC says "unable to get local issuer certificate", use `git -c http.sslBackend=schannel` (Windows certificate store). Never turn certificate checks off.
 
 ## Owner's rules
