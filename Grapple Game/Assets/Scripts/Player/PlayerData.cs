@@ -14,18 +14,18 @@ public class PlayerData : ScriptableObject
 	public float moveSpeed;
 	public float velPower;
 
-	[Header("Celeste Run (numbers scaled so Celeste's top speed of 90 = moveSpeed 9)")]
-	[Tooltip("How fast you reach top speed, turn and stop, in speed per second. Celeste: 1000")]
+	[Header("Run")]
+	[Tooltip("How fast you reach top speed and stop, in speed per second")]
 	public float runAccel = 100f;
-	[Tooltip("How fast you slow down to top speed while over it and holding that way. Celeste: 400")]
+	[Tooltip("How fast you slow down to top speed while over it and holding that way")]
 	public float runReduce = 40f;
-	[Tooltip("Used instead of Run Accel when you turn around. Not in Celeste; 150 matches how fast the original turned")]
+	[Tooltip("Used instead of Run Accel when you turn around")]
 	public float turnAccel = 150f;
-	[Tooltip("Both values above are multiplied by this in the air. Celeste: 0.65")]
+	[Tooltip("Run Accel, Run Reduce and Turn Accel are multiplied by this in the air")]
 	public float airMult = 1f;
-	[Tooltip("Sideways speed added by a jump in the direction you hold. Wall jumps leave at moveSpeed + this. Celeste: 40")]
+	[Tooltip("Sideways speed added by a jump in the direction you hold. Wall jumps leave at moveSpeed + this")]
 	public float jumpHBoost = 4f;
-	[Tooltip("Fixed frames after a wall jump in which you keep moving away from the wall. Celeste: 0.16 s")]
+	[Tooltip("Fixed frames after a wall jump in which you keep moving away from the wall (50 = 1 second)")]
 	public int wallJumpForceTime = 8;
 
 	[Header("Momentum (after pulls and letting go of a swing)")]
@@ -35,6 +35,8 @@ public class PlayerData : ScriptableObject
 	public float pullPerpKeep = 0.5f;
 	[Tooltip("Pulls can't make you faster than this")]
 	public float maxCarrySpeed = 40f;
+	[Tooltip("How much of the pull's speed is added, by how fast you already go the way you pull (1 = all of it)")]
+	public AnimationCurve pullBoostBySpeed = new AnimationCurve(new Keyframe(0f, 1f, 0f, -0.04f), new Keyframe(40f, 0.25f, 0f, 0f));
 	[Tooltip("How fast the extra speed fades in the air, in speed per second. With no direction held you slowly come to a stop")]
 	public float carryAirDecel = 12f;
 	[Tooltip("How fast it fades on the ground")]
@@ -50,20 +52,20 @@ public class PlayerData : ScriptableObject
 	public int jumpBufferTime;
 	public int lateralBufferTime;
 	public int jumpDelayTime;
-	[Tooltip("If your head clips the edge of a ceiling by up to this much, you are nudged around it. 0 = off. Celeste: 4 pixels")]
+	[Tooltip("If your head clips the edge of a ceiling by up to this much, you are nudged around it. 0 = off")]
 	public float cornerCorrection = 0.3f;
 	[Space(5)]
 	public float gravityScale;
 	public float fallGravityMultiplier;
-	[Tooltip("Gravity is multiplied by this at the top of a jump while you hold jump. 1 = off. Celeste: 0.5")]
+	[Tooltip("Gravity is multiplied by this at the top of a jump while you hold jump. 1 = off")]
 	public float peakGravityMultiplier = 1f;
-	[Tooltip("The top of a jump is when your up or down speed is below this. Celeste: 40")]
+	[Tooltip("The top of a jump is when your up or down speed is below this")]
 	public float peakSpeed = 4f;
 	[Tooltip("Fastest normal fall")]
 	public float maxFallSpeed;
 	[Tooltip("Fastest fall while holding down")]
 	public float maxFastFallSpeed = 25f;
-	[Tooltip("How fast the limit moves between the two speeds above, in speed per second. Celeste: 300")]
+	[Tooltip("How fast the limit moves between the two speeds above, in speed per second")]
 	public float fastFallLimitChange = 30f;
 	public float fastFallMultiplier;
 	[Space(5)]
@@ -71,7 +73,7 @@ public class PlayerData : ScriptableObject
 	[Tooltip("Slide speed limit when you grab a wall. It rises to the max below over Wall Slide Time")]
 	public float startWallSlideSpeed;
 	public float maxWallSlideSpeed;
-	[Tooltip("Seconds of sliding until the limit reaches the max. Celeste: 1.2")]
+	[Tooltip("Seconds of sliding until the limit reaches the max")]
 	public float wallSlideTime = 1.2f;
 	
 	[Header("Checks")]
@@ -101,8 +103,10 @@ public class PlayerData : ScriptableObject
 	public AnimationCurve reelVelocityChangeLerp;
 	[Space(5)]
 	public int releaseDelayTime;
-	[Tooltip("Fixed frames after a grapple or pull before you can grapple or pull again")]
+	[Tooltip("Fixed frames after a missed grapple before you can grapple again")]
 	public int grappleCooldownTime = 6;
+	[Tooltip("Fixed frames after a grapple or pull that connected before you can grapple again (50 = 1 second)")]
+	public int successCooldownTime = 15;
 	[Tooltip("If true, a grapple that misses does not use up your grapple charge")]
 	public bool keepGrappleOnMiss = true;
 
@@ -169,7 +173,7 @@ public class PlayerData : ScriptableObject
 	public GameObject gunShotEffectPrefab;
 
 	[Header("Accelerations and Decelerations")]
-	[Tooltip("Running uses Celeste Run above. Only Swing, and the Pull curve for the dash trail, are still used here")]
+	[Tooltip("Running uses Run above. Only Swing, and the Pull curve for the dash trail, are still used here")]
 	public List<AccelInfo> accels;
 }
 

@@ -11,7 +11,7 @@
 
 ## Owner's decisions
 - Game title is **Dark Delvers** (productName changed Dec 2026). A missed grapple costs nothing.
-- 2026-12: the owner chose Celeste's run model for good (`PlayerMovement.RunMovement`, values under Celeste Run in `PlayerData`). `SwingMovement` is the original force code, used only while swinging. `state.isPulling` now means "carrying extra speed" after a pull, a swing release or a flinger: it fades at `carryAirDecel`/`carryGroundDecel` (values under Momentum) until you steer against it or slow to run speed. Pulls add the speed you had before them (`PullCarry`). In the `accels` list only index 2 (Swing) and 4 (Pull, dash trail timing) are used; don't reorder it. The earlier momentum system was removed at the owner's request; don't add forces on top without asking.
+- 2026-12: the owner chose Celeste's run model for good (`PlayerMovement.RunMovement`, values under Run in `PlayerData`). `SwingMovement` is the original force code, used only while swinging. `state.isPulling` now means "carrying extra speed" after a pull, a swing release or a flinger: it fades at `carryAirDecel`/`carryGroundDecel` (values under Momentum) until you steer against it or slow to run speed. Pulls add the speed you had before them (`PullCarry`), and the pull itself adds less the faster you already go its way (`pullBoostBySpeed`). A grapple that connected waits `successCooldownTime` before the next; a miss waits `grappleCooldownTime`. In the `accels` list only index 2 (Swing) and 4 (Pull, dash trail timing) are used; don't reorder it. The earlier momentum system was removed at the owner's request; don't add forces on top without asking.
 - 2026-12: the owner also asked for Celeste's jump and fall, then (12-22) for it to feel more like the original: peak half gravity is off (`peakGravityMultiplier` 1), fall speed 21.5 (25 holding down), quicker turns (`turnAccel`, not in Celeste), `airMult` 1. Kept: 3-frame jump delay, corner correction, wall slide that starts slow. `LimitFallSpeed` caps falling by lowering `gravityScale`, so the real speed is exactly the limit.
 - Rope: approved "tight mode" (no simulation while taut).
 - Tile maps stay as they are (full Grid + HalfGrid). Half-tile conversion was tried and reverted (Dec 2026); don't convert.
@@ -22,6 +22,7 @@
 ## Owner's rules
 - Keep existing code and formatting; fix in place. **Ask before major rewrites** and offer better alternatives as proposals.
 - Movement should feel like Celeste: fast, fluid, forgiving.
+- 2026-12-23: the owner doesn't want other games named in code comments, headers, tooltips or strings. Write them only about what the code does in this game. Inspirations stay in the docs only.
 
 ## Architecture
 - `Player` (root) holds `PlayerData` (ScriptableObject tuning, `Scripts/ScriptableObjects/PlayerData.asset`), `PlayerTempData` (struct, runtime state) and `PlayerEvents` (struct of `Action`s).

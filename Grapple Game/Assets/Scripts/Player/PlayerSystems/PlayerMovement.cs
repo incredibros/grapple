@@ -184,7 +184,7 @@ public class PlayerMovement : PlayerSystem
 		if (state.onWall[1])
 			timer.wallCoyote[1] = player.data.wallCoyoteTime;
 		
-		// Holding down lets you drop past the wall instead of sliding, like in Celeste
+		// Holding down lets you drop past the wall instead of sliding
 		state.isSliding = state.isClinging && state.isFalling && !state.isFastFalling && !state.isHanging;
 	}
 
@@ -226,7 +226,7 @@ public class PlayerMovement : PlayerSystem
 			RunMovement();
 	}
 
-	// Celeste's run: speed moves toward the top speed by a fixed amount each step.
+	// Run: speed moves toward the top speed by a fixed amount each step.
 	// Going over top speed while holding that way (after a pull or launch) only slows you gently
 	void RunMovement()
 	{
@@ -245,8 +245,8 @@ public class PlayerMovement : PlayerSystem
 			rate = player.data.turnAccel;
 		float mult = state.onGround ? 1f : player.data.airMult;
 
-		// After a pull or a swing you keep its speed: it fades slowly and you come to a stop if you hold nothing,
-		// like a hyperdash. Steering against it, or slowing to run speed while holding a direction, ends that
+		// After a pull or a swing you keep its speed: it fades slowly and you come to a stop if you hold nothing.
+		// Steering against it, or slowing to run speed while holding a direction, ends that
 		if (state.isPulling && ((moveX != 0f && !movingThatWay) || Mathf.Abs(speed) < 0.01f || (movingThatWay && Mathf.Abs(speed) <= max)))
 			state.isPulling = false;
 		if (state.isPulling)
@@ -262,7 +262,7 @@ public class PlayerMovement : PlayerSystem
 	// Left or right as -1, 0 or 1. The move input is normalized, so a diagonal (holding W or down too) is only 0.7
 	float InputX => Mathf.Abs(moveInput.x) > 0.3f ? Mathf.Sign(moveInput.x) : 0f;
 
-	// Celeste has no swinging, so this is the original force based movement with the Swing acceleration
+	// Swinging uses the original force based movement with the Swing acceleration
 	void SwingMovement()
 	{
 		AccelInfo swing = player.data.accels[2];
@@ -429,7 +429,7 @@ public class PlayerMovement : PlayerSystem
 		else
 		{
 			rb.velocity = new Vector2((player.data.moveSpeed + player.data.jumpHBoost) * -dir, rb.velocity.y);
-			// Like Celeste, the direction is only forced if you are holding one
+			// The direction is only forced if you are holding one
 			timer.wallJumpForce = InputX != 0f ? player.data.wallJumpForceTime : -1;
 			if (InputX == 0f) state.isWallJumping = false;
 		}
@@ -438,7 +438,7 @@ public class PlayerMovement : PlayerSystem
 		state.isPulling = dir != 0 ? false : state.isPulling;
 	}
 
-	// Celeste's corner correction: when your head would clip the edge of a ceiling, move you sideways around it.
+	// Corner correction: when your head would clip the edge of a ceiling, move you sideways around it.
 	// Only solid ground counts, so semi-solids and crumbling platforms can still be jumped through
 	void CornerCorrection()
 	{
@@ -665,7 +665,8 @@ public class PlayerMovement : PlayerSystem
 		state.isGrappled = false;
 		state.isHanging = false;
 		joint.enabled = false;
-		timer.grappleCooldown = player.data.grappleCooldownTime;
+		// A grapple that connected waits longer before the next one than a miss does
+		timer.grappleCooldown = player.data.successCooldownTime;
 		timer.grappleJumpWindow = fromJump ? 0 : player.data.grappleJumpWindow;
 		// Keep the speed of the swing after letting go (it fades slowly, see RunMovement)
 		state.isPulling = !state.onGround;
@@ -754,7 +755,9 @@ public class PlayerMovement : PlayerSystem
 		if (grappledObject.pullType == PullTypes.Boost)
 		{
 			Vector2 dir = (grapplePoint - (Vector2) transform.position).normalized;
-			Vector2 pullVelocity = dir * player.data.pullSpeed;
+			// The faster you already go the way you pull, the less the pull adds
+			float speedAlong = Mathf.Max(0f, Vector2.Dot(velocityBeforePull, dir));
+			Vector2 pullVelocity = dir * player.data.pullSpeed * player.data.pullBoostBySpeed.Evaluate(speedAlong);
 			Vector2 carried = PullCarry(dir, pullVelocity);
 			Vector2 startingVelocity = pullVelocity + carried;
 			
@@ -768,7 +771,7 @@ public class PlayerMovement : PlayerSystem
 			}
 
 			rb.velocity = startingVelocity + PullSteer(startingVelocity);
-			timer.grappleCooldown = player.data.grappleCooldownTime;
+			timer.grappleCooldown = player.data.successCooldownTime;
 		}
 		else if (grappledObject.pullType == PullTypes.Reel)
 		{
@@ -810,6 +813,7 @@ public class PlayerMovement : PlayerSystem
 
 			grapples++;
 			state.isReeling = false;
+			timer.grappleCooldown = player.data.successCooldownTime;
 		}
 
 		grappledObject = null;
@@ -853,6 +857,7 @@ public class PlayerMovement : PlayerSystem
 		state.isFrozen = false;
 		grappledObject = null;
 		rb.gravityScale = player.data.gravityScale;
+		timer.grappleCooldown = player.data.successCooldownTime;
 	}
 	#endregion
 

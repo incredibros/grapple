@@ -32,7 +32,7 @@ public class Crystal : MonoBehaviour
 
     void Update()
     {
-        // A crystal only counts once you land safely with it (like Celeste strawberries)
+        // A crystal only counts once you land safely with it
         if (hasCrystal && player.tempData.OnGround && !player.tempData.IsDead)
         {
             player.tempData.Crystals++;

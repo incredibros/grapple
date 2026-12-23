@@ -2,6 +2,11 @@
 
 Every change Claude makes, newest first. Each entry: what changed, why, and where.
 
+## 2026-12-23: longer wait after a grapple that connects, pulls add less when you're fast, comment cleanup (owner's request)
+- **Longer wait after a grapple that connects:** new `successCooldownTime` 15 fixed frames (0.3 s). It starts when a grapple that connected ends: when you let go, when a pull or reel finishes, or when a pull is cut short. A miss still waits `grappleCooldownTime` 6 (0.12 s). Measured: after a miss you can grapple again after 6 frames, after letting go or after a pull, 15.
+- **Pull boost depends on your speed:** the pull's own speed is multiplied by the new curve `pullBoostBySpeed`, using how fast you already go in the pull's direction. It is 1 at 0 and eases down to 0.25 at 40. The rule that a pull aimed your way never slows you is kept, and so is the cap of 40. Speed when the pull ends, moving that fast the pull's way before it: 0 gives 14.0, 9 gives 18.6, 15 gives 22.4 (was 25.8), 25 gives 29.8, 35 gives 38.6.
+- **Comments:** removed every mention of other games from code comments, headers and tooltips under `Assets/Scripts`, and rewrote them to say what the value does. The "Celeste Run" header is now "Run". Only text changed: no field was renamed, so the values in PlayerData stay the same.
+
 ## 2026-12-22: pulls and swings keep their momentum, W and Up jump (owner's request)
 Values are in `PlayerData` under Momentum. Measured in Play mode with the freeze frames off.
 - **Pulls add to your speed.** The speed you had in the pull's direction is added on top of the pull (`pullCarry` 1), and half of your speed across it is kept (`pullPerpKeep` 0.5). A pull aimed the way you are moving never makes you slower; aimed against your motion it starts from the pull's own speed. Capped at `maxCarrySpeed` 40. Example, pulling while already moving 15 the same way: 25.8 sideways after the pull, before it was 12.5 whatever you did.
