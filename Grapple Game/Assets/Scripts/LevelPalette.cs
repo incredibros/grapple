@@ -21,6 +21,8 @@ public static class LevelPalette
     public static Color player = Hex(0xF2F2F2);
     public static Color playerEdge = Hex(0x60E0FF);
     public static Color playerEyes = Hex(0x10121A);
+    public static Color playerEdgeNoGrapple = Color.black;   // the player's edge while you can't grapple or pull
+    public static Color aimIndicator = Color.white;          // the circle where a grapple would go
     public static Color aimLine = new Color(2f, 2f, 2f, 0.9f);
     public static Color dashTrail = Hex(0x60E0FF);
     public static float dashTrailAlpha = 0.5f;

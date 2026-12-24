@@ -110,6 +110,18 @@ public class PlayerData : ScriptableObject
 	[Tooltip("If true, a grapple that misses does not use up your grapple charge")]
 	public bool keepGrappleOnMiss = true;
 
+	[Header("Aim")]
+	[Tooltip("If the aim misses, rays this many degrees to each side are tried too (closest to your aim wins)")]
+	public float[] aimAssistAngles = { 2f, 4f, 6f };
+	[Tooltip("A thick ray of this radius is also tried, so aiming just past a corner or edge still catches it")]
+	public float aimAssistRadius = 0.4f;
+	[Tooltip("Pegs, pitons and flingers within this many degrees of your aim are locked on to, before walls")]
+	public float pegLockAngle = 10f;
+	[Tooltip("Size of the white circle that shows where the grapple will go")]
+	public float aimIndicatorSize = 0.22f;
+	[Tooltip("Seconds for the player's edge to fade between its normal color and black (can't grapple)")]
+	public float noGrappleFadeTime = 0.08f;
+
 	[Header("Freeze Frames (seconds, real time)")]
 	public float grappleStartFreeze = 0.033f;
 	public float grappleEndFreeze = 0.017f;
@@ -167,7 +179,12 @@ public class PlayerData : ScriptableObject
 	public float flingerLaunchForce;
 
 	[Header("Effects")]
+	[Tooltip("Seconds between dash trail copies at run speed")]
 	public float ghostDuplicateDelay;
+	[Tooltip("Seconds between copies at Max Carry Speed. Between the two speeds it blends")]
+	public float ghostFastDelay = 0.02f;
+	[Tooltip("Most trail copies on screen at once")]
+	public int ghostMaxCount = 30;
 	public GameObject ghostPrefab;
 	public GameObject groundEffectPrefab;
 	public GameObject gunShotEffectPrefab;

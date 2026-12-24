@@ -66,6 +66,22 @@ public class WireframeObjects : MonoBehaviour
 
     Vector2 bodyCenter, bodyExtents;   // the player's collider, in the player's own space
 
+    // Recolors the player's edge (black while you can't grapple)
+    public static void SetPlayerEdge(Color color)
+    {
+        if (playerBody == null) return;
+        bool changed = false;
+        for (int i = 0; i < playerBody.lineColors.Count; i++)
+        {
+            if (playerBody.lineColors[i] == color) continue;
+            playerBody.lineColors[i] = color;
+            changed = true;
+        }
+        if (!changed) return;
+        playerBody.drawnOnce = false;
+        playerBody.Refresh();
+    }
+
     static Shape PickShape(SpriteRenderer sr)
     {
         string layer = LayerMask.LayerToName(sr.gameObject.layer);
@@ -86,6 +102,10 @@ public class WireframeObjects : MonoBehaviour
         if (sr.GetComponentInParent<Orb>() != null || layer == "Orb") return Shape.Ring;
         if (layer == "CheckPoint") return Shape.Ring;
         if (layer == "Piton" || layer == "Flinger") return Shape.CrossCircle;
+        // The peg's Grappleable sits on its child collider, so look both ways
+        Grappleable grappleable = sr.GetComponentInParent<Grappleable>();
+        if (grappleable == null) grappleable = sr.GetComponentInChildren<Grappleable>(true);
+        if (grappleable != null && grappleable.type == GrappleableTypes.Peg) return Shape.Circle;   // pegs are always round
         if (sprite.Contains("Circle") || sprite.Contains("Knob")) return Shape.Circle;
         return Shape.Rect;
     }

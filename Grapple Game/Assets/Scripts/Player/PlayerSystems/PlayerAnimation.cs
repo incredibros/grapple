@@ -8,6 +8,8 @@ public class PlayerAnimation : PlayerSystem
     
     BoxCollider2D boxCollider;
     Animator animator;
+    Rigidbody2D rb;
+    PlayerMovement movement;
 
     [SerializeField] Transform body;
     [SerializeField] Transform gun;
@@ -30,6 +32,8 @@ public class PlayerAnimation : PlayerSystem
         
         boxCollider = GetComponent<BoxCollider2D>();
         animator = GetComponent<Animator>();
+        rb = GetComponentInParent<Rigidbody2D>();
+        movement = player.GetComponentInChildren<PlayerMovement>();
     }
 
     void Update()
@@ -108,19 +112,24 @@ public class PlayerAnimation : PlayerSystem
     {
         if (makeGhost)
         {
-            if (ghostDuplicateDelay < 0)
+            if (ghostDuplicateDelay < 0 && Ghost.Count < player.data.ghostMaxCount)
             {
                 GameObject currentGhost = Instantiate(player.data.ghostPrefab, transform.position, transform.rotation);
                 Sprite currentSprite = body.GetComponent<SpriteRenderer>().sprite;
                 currentGhost.transform.localScale = transform.localScale;
                 currentGhost.GetComponent<SpriteRenderer>().sprite = currentSprite;
 
-                if ((1 - player.data.accels[4].accelCurve.Evaluate(ghostTotalDelay / player.data.accels[4].time)) < 0.5f)
+                // The trail keeps going while the pull's extra speed lasts
+                float speed = rb != null ? rb.velocity.magnitude : 0f;
+                bool stillFast = movement != null && movement.CarryingSpeed && speed > player.data.moveSpeed + 0.5f;
+                if ((1 - player.data.accels[4].accelCurve.Evaluate(ghostTotalDelay / player.data.accels[4].time)) < 0.5f && !stillFast)
                 {
                     makeGhost = false;
                 }
-                
-                ghostDuplicateDelay = player.data.ghostDuplicateDelay;
+
+                // The faster you go, the closer together the copies are
+                float fast = Mathf.InverseLerp(player.data.moveSpeed, player.data.maxCarrySpeed, speed);
+                ghostDuplicateDelay = Mathf.Lerp(player.data.ghostDuplicateDelay, player.data.ghostFastDelay, fast);
             }
 
             ghostTotalDelay += Time.deltaTime;

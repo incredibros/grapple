@@ -32,6 +32,8 @@
   - `PlayerRope` + `Objects/Rope.cs`: visual Verlet rope (LineRenderer). Rope wrap points call `OnChangeAnchorPoint`, which moves the joint anchor; that is how the player swings around corners.
   - `PlayerInteractions`: OverlapBox checks each frame for checkpoint, hazard, orb, spring, crystal layers.
   - `PlayerDeath`, `PlayerEffects`, `PlayerAnimation`: FX, respawn, visuals.
+- Grapple aim: `PlayerMovement.FindGrappleTarget` (peg lock, then the exact ray, then assist rays and a thick ray) is used by both the grapple and the white aim circle. Change targeting only there so they stay the same. `CastGrappleRay` is one plain ray.
+- The Peg prefab has its sprite on the root and its `Grappleable` (1.5 radius trigger, clamped to the centre) on the child `GrappleCollider`. Look both up and down when matching sprites to Grappleables.
 - `Grappleable` component on grappleable colliders sets type (Platform, SemiSolid, CrumblingPlatform, Peg, Piton, Flinger, NonGrappleable) and pull type (Boost = hyperdash pull, Reel = zip to point, optional fling `boostDirection`).
 - `MainMenu.GameIsPaused` is the global pause flag. Pause sets `Time.timeScale = 0`.
 - `SaveSystem` lives on an object tagged `SaveManager` in **each** scene. `SaveSystem.Current` is the one in the loaded scene.

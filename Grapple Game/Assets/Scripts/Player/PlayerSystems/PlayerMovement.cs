@@ -20,6 +20,8 @@ public class PlayerMovement : PlayerSystem
 	Vector2 moveInput;
 	Vector2 mouseDirection;
 
+	public bool CarryingSpeed => state.isPulling;   // still moving with the extra speed of a pull or swing
+
 	[HideInInspector] public Vector2 grapplePoint;
 	[HideInInspector] public float grappleRadius;
 
@@ -40,6 +42,7 @@ public class PlayerMovement : PlayerSystem
 	float fallLimit;       // current fall speed limit, moves between the normal and fast fall speeds
 	float slideTime;       // how long you have been sliding down a wall
 	bool pendingRelease;   // grapple button was let go during the release delay; release as soon as it ends
+	GameObject aimIndicator;
 
 	Vector2 pitonStartPos;
 	float pitonZipTimer;
@@ -77,6 +80,8 @@ public class PlayerMovement : PlayerSystem
 	
 	void Update()
 	{
+		UpdateAimIndicator();
+		UpdateGrappleEdge();
 		if (state.isDead || state.isFrozen || MainMenu.GameIsPaused) return;
 
 		Checks();
@@ -502,20 +507,220 @@ public class PlayerMovement : PlayerSystem
 			mouseDirection = dir.normalized;
 	}
 
+	// The white circle where a grapple would go right now. Hidden when there is nothing in range
+	// or you can't grapple. Uses the same search as the grapple itself
+	void UpdateAimIndicator()
+	{
+		bool show = !state.isDead && !MainMenu.GameIsPaused && CanGrapple && player.data != null;
+		Vector2 point = Vector2.zero;
+		if (show)
+		{
+			UpdateAimDirection();
+			show = FindGrappleTarget(mouseDirection, out point, out _) != null;
+		}
+		if (aimIndicator == null)
+		{
+			if (!show) return;
+			aimIndicator = MakeAimIndicator();
+		}
+		aimIndicator.SetActive(show);
+		if (show) aimIndicator.transform.position = new Vector3(point.x, point.y, 0f);
+	}
+
+	GameObject MakeAimIndicator()
+	{
+		GameObject g = new GameObject("Aim Indicator");
+		SpriteRenderer body = GetComponentInChildren<SpriteRenderer>();
+		float r = player.data.aimIndicatorSize;
+		Vector2[] ring = new Vector2[24];
+		Vector2[] dot = new Vector2[12];
+		for (int i = 0; i < ring.Length; i++)
+			ring[i] = new Vector2(Mathf.Cos(i * Mathf.PI * 2f / ring.Length), Mathf.Sin(i * Mathf.PI * 2f / ring.Length)) * r;
+		for (int i = 0; i < dot.Length; i++)
+			dot[i] = new Vector2(Mathf.Cos(i * Mathf.PI * 2f / dot.Length), Mathf.Sin(i * Mathf.PI * 2f / dot.Length)) * r * 0.3f;
+		LineRenderer line = WireframeLevel.MakeLine("Ring", g.transform, ring, true, LevelPalette.aimIndicator, WireframeLevel.FindLineMaterial(), body);
+		line.widthMultiplier = WireframeLevel.lineWidth * 1.3f;
+		line.sortingOrder = 1000;   // on top of tiles and objects
+		MeshRenderer fill = WireframeLevel.MakeFill("Dot", g.transform, dot, body);
+		WireframeLevel.SetColor(fill, LevelPalette.aimIndicator);
+		fill.sortingOrder = 1000;
+		return g;
+	}
+
+	// The player's edge turns black while you can't grapple or pull, and back when you can
+	float edgeBlend;
+	void UpdateGrappleEdge()
+	{
+		bool canAct = !state.isDead && !state.isFrozen && (state.isGrappled || (grapples != 0 && timer.grappleCooldown <= 0));
+		float step = player.data.noGrappleFadeTime > 0f ? Mathf.Max(Time.deltaTime, Time.unscaledDeltaTime) / player.data.noGrappleFadeTime : 1f;
+		float target = canAct ? 0f : 1f;
+		float blend = Mathf.MoveTowards(edgeBlend, target, step);
+		if (blend == edgeBlend && blend == target && edgeSet) return;
+		edgeBlend = blend;
+		edgeSet = true;
+		WireframeObjects.SetPlayerEdge(Color.Lerp(LevelPalette.playerEdge, LevelPalette.playerEdgeNoGrapple, edgeBlend));
+	}
+	bool edgeSet;
+
+	void OnDestroy()
+	{
+		if (aimIndicator != null) Destroy(aimIndicator);
+	}
+
+	// True when a grapple or pull could start right now
+	bool CanGrapple => grapples != 0 && timer.grappleCooldown <= 0 && !state.isGrappled && !state.isFrozen;
+
 	void OnGrappleButtonDown()
 	{
-		if (grapples == 0 || timer.grappleCooldown > 0 || state.isGrappled || state.isFrozen)
+		if (!CanGrapple)
 			return;
 
 		// Recalculate aim now: the mouse may not have moved while the player did
 		UpdateAimDirection();
 		
-		Vector2 nudge = mouseDirection * -0.01f;
-		RaycastHit2D[] hits = Physics2D.RaycastAll(transform.position, mouseDirection, player.data.grappleRange, player.data.grappleLayers);
+		// Same search as the aim circle, so the grapple goes exactly where the circle is
+		grappledObject = FindGrappleTarget(mouseDirection, out Vector2 hitPoint, out Collider2D hitCollider);
+		Vector2 nudge = (hitPoint - (Vector2) transform.position).normalized * -0.01f;
+		
+		if (grappledObject == null)
+		{
+			// Shoot grapple and retract
+			if (!player.data.keepGrappleOnMiss)
+				grapples--;
+			timer.grappleCooldown = player.data.grappleCooldownTime;
+			return;
+		}
+		grapples--;
+
+		grappledCrumbling = null;
+		if (grappledObject.type == GrappleableTypes.CrumblingPlatform)
+		{
+			CrumblingPlatform crumblingPlatform = hitCollider.GetComponentInParent<CrumblingPlatform>();
+			if (crumblingPlatform != null)
+			{
+				crumblingPlatform.player = player;
+				crumblingPlatform.ActivateCrumbling();
+				grappledCrumbling = crumblingPlatform;
+			}
+		}
+
+		state.isGrappled = true;
+		pendingRelease = false;
+		joint.enabled = true;
+		timer.grappleReleaseDelay = player.data.releaseDelayTime;
+		timer.grappleCooldown = player.data.grappleCooldownTime;
+		HitStop.Freeze(player.data.grappleStartFreeze);
+
+		joint.connectedAnchor = grapplePoint = nudge + hitPoint;
+		joint.distance = grappleRadius = Vector2.Distance(transform.position, grapplePoint);
+
+		player.events.OnGrapple?.Invoke(grapplePoint);
+	}
+
+	// Where a grapple aimed this way would go. Pegs, pitons and flingers close to the aim are locked on to first.
+	// If the aim misses, rays a little to each side and a thick ray are tried, so aiming just past an edge still hits
+	Grappleable FindGrappleTarget(Vector2 aim, out Vector2 point, out Collider2D hitCollider)
+	{
+		Vector2 origin = transform.position;
+		float range = player.data.grappleRange;
+		Grappleable best = null;
+		float bestAngle = float.MaxValue;
+		point = Vector2.zero;
+		hitCollider = null;
+
+		// Lock on to anchors, as long as nothing is in the way
+		foreach (Collider2D c in Physics2D.OverlapCircleAll(origin, range, player.data.grappleLayers))
+		{
+			Grappleable anchor = GrappleableOf(c);
+			if (anchor == null || (anchor.type != GrappleableTypes.Peg && anchor.type != GrappleableTypes.Piton && anchor.type != GrappleableTypes.Flinger))
+				continue;
+			Vector2 toAnchor = (Vector2) c.bounds.center - origin;
+			float angle = Vector2.Angle(aim, toAnchor);
+			if (angle > player.data.pegLockAngle || angle >= bestAngle || toAnchor.sqrMagnitude < 0.0001f) continue;
+			if (CastGrappleRay(toAnchor.normalized, out Vector2 p, out Collider2D hc) != anchor) continue;
+			best = anchor;
+			point = p;
+			hitCollider = hc;
+			bestAngle = angle;
+		}
+
+		if (best == null)
+		{
+			best = CastGrappleRay(aim, out point, out hitCollider);
+			if (best != null) bestAngle = 0f;   // the exact aim always wins
+		}
+
+		// Rays a little to each side, nearest angle first
+		if (best == null && player.data.aimAssistAngles != null)
+		{
+			foreach (float a in player.data.aimAssistAngles)
+			{
+				foreach (float side in new[] { 1f, -1f })
+				{
+					Vector2 dir = Quaternion.Euler(0f, 0f, a * side) * aim;
+					Grappleable g = CastGrappleRay(dir, out Vector2 p, out Collider2D hc);
+					float angle = Vector2.Angle(aim, p - origin);
+					if (g == null || angle >= bestAngle) continue;
+					best = g;
+					point = p;
+					hitCollider = hc;
+					bestAngle = angle;
+				}
+				if (best != null) break;
+			}
+		}
+
+		// A thick ray catches corners the thin rays slip past. The point must still be in plain sight
+		if (player.data.aimAssistRadius > 0f)
+		{
+			foreach (RaycastHit2D hit in Physics2D.CircleCastAll(origin, player.data.aimAssistRadius, aim, range, player.data.grappleLayers))
+			{
+				if (hit.distance <= 0f) continue;
+				Grappleable g = GrappleableOf(hit.collider);
+				if (g == null) continue;
+				if (g.type == GrappleableTypes.NonGrappleable || g.type == GrappleableTypes.None) break;
+				if (g.type == GrappleableTypes.SemiSolid && aim.y >= 0) continue;
+				Vector2 to = hit.point - origin;
+				float angle = Vector2.Angle(aim, to);
+				if (angle < bestAngle && to.sqrMagnitude > 0.0001f && CastGrappleRay(to.normalized, out Vector2 p, out Collider2D hc) == g)
+				{
+					best = g;
+					point = p;
+					hitCollider = hc;
+				}
+				break;
+			}
+		}
+
+		if (best != null && best.clampGrapple)
+		{
+			Vector2 center = best.transform.position;
+			Vector2 min = best.minGrappleBounds;
+			Vector2 max = best.maxGrappleBounds;
+			point = new Vector2(
+				Mathf.Clamp(point.x, center.x + min.x, center.x + max.x),
+				Mathf.Clamp(point.y, center.y + min.y, center.y + max.y)
+			);
+		}
+		return best;
+	}
+
+	static Grappleable GrappleableOf(Collider2D c)
+	{
+		Grappleable g = c.GetComponent<Grappleable>();
+		if (g == null) g = c.GetComponentInParent<Grappleable>();
+		return g;
+	}
+
+	// One straight grapple ray: the first grappleable thing it hits, or null if it misses or is blocked
+	Grappleable CastGrappleRay(Vector2 dir, out Vector2 hitPoint, out Collider2D hitCollider)
+	{
+		RaycastHit2D[] hits = Physics2D.RaycastAll(transform.position, dir, player.data.grappleRange, player.data.grappleLayers);
 		
 		int hitIndex = -1;
-		Vector2 hitPoint = Vector2.zero;
-		grappledObject = null;
+		hitPoint = Vector2.zero;
+		hitCollider = null;
+		Grappleable grappledObject = null;
 		for (int i = 0; i < hits.Length; i++)
 		{
 			// Ignore anything we start inside of (distance 0) so we don't hook onto a wall we are touching from inside
@@ -525,7 +730,7 @@ public class PlayerMovement : PlayerSystem
 			if (candidate == null) candidate = hits[i].collider.GetComponentInParent<Grappleable>();
 			if (candidate == null) continue;   // on a grapple layer but not set up as grappleable
 			
-			if (candidate.type == GrappleableTypes.SemiSolid && mouseDirection.y >= 0)
+			if (candidate.type == GrappleableTypes.SemiSolid && dir.y >= 0)
 				continue;
 
 			// Non grappleable surfaces block the grapple instead of being hooked
@@ -553,7 +758,7 @@ public class PlayerMovement : PlayerSystem
 			}
 			else if (OnLayer(layer, player.data.semiSolidLayer))
 			{
-				if (mouseDirection.y >= 0)
+				if (dir.y >= 0)
 					continue;
 				else
 				{
@@ -579,51 +784,8 @@ public class PlayerMovement : PlayerSystem
 				break;
 			} */
 		}
-		
-		if (grappledObject == null)
-		{
-			// Shoot grapple and retract
-			if (!player.data.keepGrappleOnMiss)
-				grapples--;
-			timer.grappleCooldown = player.data.grappleCooldownTime;
-			return;
-		}
-		grapples--;
-
-		grappledCrumbling = null;
-		if (grappledObject.type == GrappleableTypes.CrumblingPlatform)
-		{
-			CrumblingPlatform crumblingPlatform = hits[hitIndex].collider.GetComponentInParent<CrumblingPlatform>();
-			if (crumblingPlatform != null)
-			{
-				crumblingPlatform.player = player;
-				crumblingPlatform.ActivateCrumbling();
-				grappledCrumbling = crumblingPlatform;
-			}
-		}
-		
-		if (grappledObject.clampGrapple)
-		{
-			Vector2 center = grappledObject.transform.position;
-			Vector2 min = grappledObject.minGrappleBounds;
-			Vector2 max = grappledObject.maxGrappleBounds;
-			hitPoint = new Vector2(
-				Mathf.Clamp(hitPoint.x, center.x + min.x, center.x + max.x),
-				Mathf.Clamp(hitPoint.y, center.y + min.y, center.y + max.y)
-			);
-		}
-
-		state.isGrappled = true;
-		pendingRelease = false;
-		joint.enabled = true;
-		timer.grappleReleaseDelay = player.data.releaseDelayTime;
-		timer.grappleCooldown = player.data.grappleCooldownTime;
-		HitStop.Freeze(player.data.grappleStartFreeze);
-
-		joint.connectedAnchor = grapplePoint = nudge + hitPoint;
-		joint.distance = grappleRadius = Vector2.Distance(transform.position, grapplePoint);
-
-		player.events.OnGrapple?.Invoke(grapplePoint);
+		if (hitIndex >= 0) hitCollider = hits[hitIndex].collider;
+		return grappledObject;
 	}
 
 	/* bool OnLayer(int layer, LayerMask comparedLayer)

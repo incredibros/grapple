@@ -7,6 +7,11 @@ public class Ghost : MonoBehaviour
     SpriteRenderer sprite;
     [SerializeField] float alphaTime;
 
+    public static int Count;   // copies on screen right now, so the trail can be capped
+
+    void OnEnable() => Count++;
+    void OnDisable() => Count--;
+
 
 
     void Awake()
